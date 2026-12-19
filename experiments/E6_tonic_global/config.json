@@ -1,0 +1,22 @@
+{
+ "name": "E6_tonic_global",
+ "feat": "mhubert",
+ "layer": 7,
+ "dim": 768,
+ "train": "train20",
+ "dev": "dev15",
+ "tests": "test_unseen,agree",
+ "head": "fact",
+ "prosody": "tone",
+ "noise": "global",
+ "noise_warmup": 3,
+ "lam_eps": 0.05,
+ "lam_b": 0.01,
+ "eps_max": 0.3,
+ "epochs": 8,
+ "lr": 0.0015,
+ "max_frames": 24000,
+ "seed": 0,
+ "d": 256,
+ "threads": 1
+}
