@@ -1,0 +1,11 @@
+cff-version: 1.2.0
+message: "If you use this code, please cite it as below, and cite the JML corpus (Laleye et al., 2026, arXiv:2612.00019)."
+title: "ToNiC-GPU: full fine-tuning study of tonal annotation noise for Fongbe ASR"
+type: software
+authors:
+  - family-names: MOUSSE
+    given-names: Ange Mikaël
+license: MIT
+repository-code: "https://github.com/mikaelmousse/tonic-fongbe-gpu"
+date-released: "2026-12-19"
+keywords: [Fongbe, tonal languages, ASR, CTC, label noise, low-resource]

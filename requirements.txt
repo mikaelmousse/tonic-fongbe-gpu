@@ -1,0 +1,9 @@
+torch>=2.5
+torchaudio>=2.5
+transformers>=4.45
+huggingface_hub>=0.25
+numpy
+pandas
+soundfile
+pyworld
+matplotlib

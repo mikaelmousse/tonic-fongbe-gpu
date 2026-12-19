@@ -1,0 +1,9 @@
+{
+ "system": "E1_flat",
+ "RTF_1core": 0.11414241226291759,
+ "audio_s": 295.99600000000004,
+ "peak_rss_MB": 1440.69140625,
+ "params_encoder_M": 58.932352,
+ "params_head_M": 2.015803,
+ "size_fp32_MB": 232.49876022338867
+}
