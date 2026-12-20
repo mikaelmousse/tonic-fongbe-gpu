@@ -24,9 +24,14 @@ class ToneNoise(nn.Module):
             with torch.no_grad():
                 self.q_logit.copy_(torch.log(torch.tensor(prior['Q']) + 1e-4))
                 p0 = min(0.99, prior['eps_hat'] / eps_max); self.a.fill_(math.log(p0 / (1 - p0)))
+        # oracle / externally estimated transition matrix: used as is, never learned
+        self.register_buffer('T_fixed', torch.tensor(prior['T'], dtype=torch.float) if prior and 'T' in prior else None)
 
     def forward(self, spk):
         eye = torch.eye(NT, device=spk.device)
+        if self.T_fixed is not None:
+            eps = (1 - self.T_fixed.diagonal().mean()).expand(spk.shape[0])
+            return self.T_fixed.expand(spk.shape[0], NT, NT), eps
         q = self.q_logit.masked_fill(eye.bool(), -1e4).softmax(-1)
         z = self.a + (self.b(spk).squeeze(-1) if self.mode == 'speaker' else 0.0 * spk.float())
         eps = self.eps_max * torch.sigmoid(z)
