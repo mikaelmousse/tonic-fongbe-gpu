@@ -33,6 +33,7 @@ for r in (10, 20, 30):
     inj = f'--inject_rate 0.{r // 10} --inject_mode speaker --eps_max 0.7'  # speaker rates reach 2 x mean
     PLAN[f'B_inj{r}_base'] = run('mhubert', 'train50', inj)
     PLAN[f'B_inj{r}_tonic'] = run('mhubert', 'train50', f'{inj} {TONIC}')
+    PLAN[f'B_inj{r}_oracleT'] = run('mhubert', 'train50', f'{inj} {FIXED} --oracle_T')  # T known, not learned
 PLAN['C_mms_base'] = run('mms', 'train100')
 PLAN['C_mms_tonic'] = run('mms', 'train100', TONIC)
 for t in ('train20', 'train50'):
@@ -42,6 +43,7 @@ PLAN['E_fact_tonic'] = run('mhubert', 'train100', TONIC, head='fact')
 
 PRIORITY = (['A_base_s0', 'A_tonic_s0', 'B_inj20_base', 'B_inj20_tonic', 'A_fixedT_s0']
             + ['B_inj10_base', 'B_inj10_tonic', 'B_inj30_base', 'B_inj30_tonic']
+            + ['B_inj20_oracleT', 'B_inj30_oracleT', 'B_inj10_oracleT']
             + ['A_base_s1', 'A_tonic_s1', 'A_base_s2', 'A_tonic_s2', 'A_fixedT_s1', 'A_fixedT_s2']
             + ['C_mms_base', 'C_mms_tonic', 'D_train20_base', 'D_train20_tonic', 'D_train50_base', 'D_train50_tonic',
                'E_fact_tonic'])
