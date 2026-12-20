@@ -129,6 +129,7 @@ def main():
     a_('--noise', default='none', choices=['none', 'global', 'speaker'])
     a_('--noise_warmup_steps', type=int, default=2000); a_('--noise_lr', type=float, default=1e-2)
     a_('--q_init', default=''); a_('--freeze_noise', action='store_true')
+    a_('--oracle_T', action='store_true', help='fixed T = natural noise of --q_init composed with the known injected H->U rate')
     a_('--lam_eps', type=float, default=0.02); a_('--lam_b', type=float, default=1e-3); a_('--eps_max', type=float, default=0.3)
     a_('--inject_rate', type=float, default=0.0, help='synthetic H->U annotation noise on TRAIN labels only')
     a_('--inject_mode', default='uniform', choices=['uniform', 'speaker'])
@@ -171,6 +172,11 @@ def main():
         print(f'train {len(tr.df)} utts {tr.df.duration.sum()/3600:.1f} h ; injected tone flips {tr.n_inj}', flush=True)
     spk_map = {s: i for i, s in enumerate(sorted(tr.df.speaker_id.unique()))}
     prior = json.load(open(a.q_init)) if a.q_init else None
+    if a.oracle_T:  # P(observed | clean) = natural annotation noise, then the synthetic H -> U flips (mean rate)
+        Tn = (1 - prior['eps_hat']) * np.eye(5) + prior['eps_hat'] * np.array(prior['Q'])
+        Ti = np.eye(5); Ti[0, 0], Ti[0, 4] = 1 - a.inject_rate, a.inject_rate
+        prior['T'] = (Tn @ Ti).tolist()
+        if rank == 0: print('oracle T', np.round(prior['T'], 4).tolist(), flush=True)
     model = FineTuneASR(enc_dir, a.head, a.noise, len(spk_map), prior, a.eps_max, a.num_layers,
                         a.mask_time_prob, a.layerdrop, grad_ckpt=a.grad_ckpt).to(device)
     core = model
