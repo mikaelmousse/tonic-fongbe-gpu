@@ -34,6 +34,9 @@ for r in (10, 20, 30):
     PLAN[f'B_inj{r}_base'] = run('mhubert', 'train50', inj)
     PLAN[f'B_inj{r}_tonic'] = run('mhubert', 'train50', f'{inj} {TONIC}')
     PLAN[f'B_inj{r}_oracleT'] = run('mhubert', 'train50', f'{inj} {FIXED} --oracle_T')  # T known, not learned
+    for s in (1, 2):  # extra seeds (the seed also changes the injected-noise realisation, same for both systems)
+        PLAN[f'B_inj{r}_base_s{s}'] = run('mhubert', 'train50', inj, s)
+        PLAN[f'B_inj{r}_oracleT_s{s}'] = run('mhubert', 'train50', f'{inj} {FIXED} --oracle_T', s)
 PLAN['C_mms_base'] = run('mms', 'train100')
 PLAN['C_mms_tonic'] = run('mms', 'train100', TONIC)
 for t in ('train20', 'train50'):
@@ -44,6 +47,7 @@ PLAN['E_fact_tonic'] = run('mhubert', 'train100', TONIC, head='fact')
 PRIORITY = (['A_base_s0', 'A_tonic_s0', 'B_inj20_base', 'B_inj20_tonic', 'A_fixedT_s0']
             + ['B_inj10_base', 'B_inj10_tonic', 'B_inj30_base', 'B_inj30_tonic']
             + ['B_inj20_oracleT', 'B_inj30_oracleT', 'B_inj10_oracleT']
+            + [f'B_inj{r}_{m}_s{s}' for s in (1, 2) for r in (30, 20, 10) for m in ('base', 'oracleT')]
             + ['A_base_s1', 'A_tonic_s1', 'A_base_s2', 'A_tonic_s2', 'A_fixedT_s1', 'A_fixedT_s2']
             + ['C_mms_base', 'C_mms_tonic', 'D_train20_base', 'D_train20_tonic', 'D_train50_base', 'D_train50_tonic',
                'E_fact_tonic'])
