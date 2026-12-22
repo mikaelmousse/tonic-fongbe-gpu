@@ -13,7 +13,12 @@ from models.tonic import NB, NT, NC, VOW
 
 
 class ToneNoise(nn.Module):
-    """T_s = (1 - eps_s) I + eps_s Q ; eps_s = eps_max * sigmoid(a + b_s) ; Q row-stochastic, zero diagonal."""
+    """Tone channel used in the training loss only.
+    mode 'global' / 'speaker': T_s = (1 - eps_s) I + eps_s Q ; eps_s = eps_max * sigmoid(a + b_s) ; Q row-stochastic,
+        zero diagonal (ToNiC).
+    mode 'hu' / 'hu_speaker': T_s = T_nat T_{r_s}, where T_nat is the natural channel of the prior (fixed) and T_r moves
+        mass r_s = eps_max * sigmoid(a + b_s) from H to U: the learned family restricted to the form of the oracle.
+    prior['T'] (oracle or estimated channel) overrides everything: T is then fixed."""
     def __init__(self, mode, n_spk, eps_max=0.3, prior=None):
         super().__init__()
         self.mode, self.eps_max = mode, eps_max
@@ -26,15 +31,23 @@ class ToneNoise(nn.Module):
                 p0 = min(0.99, prior['eps_hat'] / eps_max); self.a.fill_(math.log(p0 / (1 - p0)))
         # oracle / externally estimated transition matrix: used as is, never learned
         self.register_buffer('T_fixed', torch.tensor(prior['T'], dtype=torch.float) if prior and 'T' in prior else None)
+        if mode.startswith('hu'):
+            assert prior is not None, '--noise hu* needs --q_init (natural channel)'
+            Tn = (1 - prior['eps_hat']) * torch.eye(NT) + prior['eps_hat'] * torch.tensor(prior['Q'], dtype=torch.float)
+            self.register_buffer('T_nat', Tn / Tn.sum(1, keepdim=True))
 
     def forward(self, spk):
         eye = torch.eye(NT, device=spk.device)
         if self.T_fixed is not None:
             eps = (1 - self.T_fixed.diagonal().mean()).expand(spk.shape[0])
             return self.T_fixed.expand(spk.shape[0], NT, NT), eps
-        q = self.q_logit.masked_fill(eye.bool(), -1e4).softmax(-1)
-        z = self.a + (self.b(spk).squeeze(-1) if self.mode == 'speaker' else 0.0 * spk.float())
+        z = self.a + (self.b(spk).squeeze(-1) if self.mode in ('speaker', 'hu_speaker') else 0.0 * spk.float())
         eps = self.eps_max * torch.sigmoid(z)
+        if self.mode.startswith('hu'):  # T_nat T_r, T_r = I + r (e_H e_U^T - e_H e_H^T)
+            move = torch.zeros(NT, NT, device=spk.device); move[0, 0], move[0, NT - 1] = -1.0, 1.0
+            Tr = eye + eps[:, None, None] * move
+            return self.T_nat @ Tr, eps
+        q = self.q_logit.masked_fill(eye.bool(), -1e4).softmax(-1)
         return (1 - eps)[:, None, None] * eye + eps[:, None, None] * q, eps
 
 
