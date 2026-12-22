@@ -12,7 +12,7 @@ Blocks
 """
 import json, sys
 
-ENC = {'mhubert': 'utter-project/mHuBERT-147', 'mms': 'facebook/mms-300m'}
+ENC = {'mhubert': 'utter-project/mHuBERT-147', 'mms': 'facebook/mms-300m', 'xlsr': 'facebook/wav2vec2-xls-r-300m'}
 PRIOR = '--q_init results/tone_confusion_prior.json'
 TONIC = f'--noise speaker --noise_lr 1e-2 --lam_eps 0.02 --lam_b 1e-3 {PRIOR}'
 FIXED = f'--noise global --freeze_noise --lam_eps 0 --lam_b 0 {PRIOR}'
@@ -21,7 +21,7 @@ EPOCHS = {'train20': 20, 'train50': 12, 'train100': 8}
 
 def run(enc, train, extra='', seed=0, head='flat'):
     return (f'--encoder {ENC[enc]} --train {train} --head {head} --epochs {EPOCHS[train]} --seed {seed} '
-            f'--max_seconds {160 if enc == "mhubert" else 100} {"--grad_ckpt" if enc == "mms" else ""} {extra}').split()
+            f'--max_seconds {160 if enc == "mhubert" else 100} {"" if enc == "mhubert" else "--grad_ckpt"} {extra}').split()
 
 
 PLAN = {}
@@ -37,6 +37,19 @@ for r in (10, 20, 30):
     for s in (1, 2):  # extra seeds (the seed also changes the injected-noise realisation, same for both systems)
         PLAN[f'B_inj{r}_base_s{s}'] = run('mhubert', 'train50', inj, s)
         PLAN[f'B_inj{r}_oracleT_s{s}'] = run('mhubert', 'train50', f'{inj} {FIXED} --oracle_T', s)
+# journal version: channel estimated from repeated transcriptions, learned channel restricted to the oracle family
+# (with and without the least-noise penalty), misspecified known channel, label smoothing, more encoders
+for r in (30, 20):
+    inj = f'--inject_rate 0.{r // 10} --inject_mode speaker --eps_max 0.7'
+    PLAN[f'B_inj{r}_estT'] = run('mhubert', 'train50', f'{inj} {FIXED} --est_T cond')
+inj30 = '--inject_rate 0.3 --inject_mode speaker --eps_max 0.7'
+PLAN['B_inj30_estTsym'] = run('mhubert', 'train50', f'{inj30} {FIXED} --est_T sym')
+PLAN['B_inj30_learnHU'] = run('mhubert', 'train50', f'{inj30} --noise hu --noise_lr 1e-2 --lam_eps 0.02 --lam_b 1e-3 {PRIOR}')
+PLAN['B_inj30_learnHU_nopen'] = run('mhubert', 'train50', f'{inj30} --noise hu --noise_lr 1e-2 --lam_eps 0 --lam_b 0 {PRIOR}')
+for m in (15, 45):
+    PLAN[f'B_inj30_misT{m}'] = run('mhubert', 'train50', f'{inj30} {FIXED} --oracle_T --oracle_rate 0.{m:02d}')
+PLAN['B_inj30_ls'] = run('mhubert', 'train50', f'{inj30} --label_smoothing 0.1')
+PLAN['C_xlsr_base'] = run('xlsr', 'train100')
 PLAN['C_mms_base'] = run('mms', 'train100')
 PLAN['C_mms_tonic'] = run('mms', 'train100', TONIC)
 for t in ('train20', 'train50'):
@@ -48,6 +61,8 @@ PRIORITY = (['A_base_s0', 'A_tonic_s0', 'B_inj20_base', 'B_inj20_tonic', 'A_fixe
             + ['B_inj10_base', 'B_inj10_tonic', 'B_inj30_base', 'B_inj30_tonic']
             + ['B_inj20_oracleT', 'B_inj30_oracleT', 'B_inj10_oracleT']
             + [f'B_inj{r}_{m}_s{s}' for s in (1, 2) for r in (30, 20, 10) for m in ('base', 'oracleT')]
+            + ['B_inj30_estT', 'B_inj20_estT', 'B_inj30_estTsym', 'B_inj30_learnHU', 'B_inj30_learnHU_nopen',
+               'B_inj30_misT15', 'B_inj30_misT45', 'B_inj30_ls', 'C_xlsr_base']
             + ['A_base_s1', 'A_tonic_s1', 'A_base_s2', 'A_tonic_s2', 'A_fixedT_s1', 'A_fixedT_s2']
             + ['C_mms_base', 'C_mms_tonic', 'D_train20_base', 'D_train20_tonic', 'D_train50_base', 'D_train50_tonic',
                'E_fact_tonic'])
