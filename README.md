@@ -1,21 +1,81 @@
-# ToNiC-GPU — full fine-tuning study of tonal annotation noise for Fongbe ASR
+# Tone-noise correction for fine-tuned Fongbe ASR (ToNiC-GPU)
 
-This repository holds the **GPU study** that follows the frugal CPU study of ToNiC.
-The CPU study (paper under review) and its code are frozen in a separate repository:
-`https://github.com/mikaelmousse/tonic-fongbe`, release `v1.0`. Please cite both if you use this code.
+Code, run plan and Kaggle notebooks behind the paper
 
-What is new here:
-- `training/finetune.py`, `models/finetune_model.py`: end-to-end fine-tuning of the speech encoder
-  (mHuBERT-147, MMS-300M or any wav2vec2/HuBERT model) with flat or factorised CTC and ToNiC, fp16, two-GPU DDP,
-  checkpoints and exact resume across Kaggle sessions;
-- controlled, speaker-dependent synthetic tone-annotation noise (`--inject_rate`, `--inject_mode`);
-- nested 50 h / 100 h training sets (`preprocessing/select_large.py`) and WAV shards with random access
-  (`preprocessing/pack_shards.py`);
-- Kaggle notebooks and the run plan in `kaggle/` (see `kaggle/README.md`).
+> **Tone-Noise Correction for Fine-Tuned Fongbe Speech Recognition**
+> Mikaël A. Mousse, Institut Universitaire de Technologie, Université de Parakou, Benin (2026).
+> Preprint: link to be added.
 
-The splits are identical to those of the CPU study (checked against `data/splits_ids/SHA256SUMS_full_splits`).
-The CPU-phase code (`training/train.py`, `scripts/`) and its results (`experiments/E0_fbank` ... `E9_fixedT_flat`,
-`results/`) are kept as the reference baseline of the frozen-encoder setting.
+The paper fine-tunes mHuBERT-147 for tone-marked Fongbe ASR on JML-fon-speech-v1 and compares three tone
+channels used during training: none, a speaker-conditioned channel learned with the model (ToNiC), and a fixed,
+known channel. Main findings: the learned channel collapses to the identity and does not help; a known channel
+cancels the high-tone under-marking caused by omissions and cuts the tone error rate by 1.93 points at 30 %
+synthetic omission.
+
+## Main results (test_unseen: 2,676 utterances, 60 unseen speakers)
+
+All numbers come from the `03_report` notebook (speaker-cluster bootstrap, 95 % intervals). SER = toned-syllable
+error rate, TER = tone error rate on segmentally matched syllables, TER_agreed = TER on the consensus positions of
+the `agree` set.
+
+Real labels, train100 (100 h), 8 epochs:
+
+| run | SER | TER | TER_agreed |
+| --- | --- | --- | --- |
+| `A_base_s0` | 18.48 [16.41, 20.92] | 5.86 [5.40, 6.38] | 1.64 |
+| `A_base_s1` | 19.15 [17.06, 21.65] | 6.10 [5.59, 6.61] | 1.75 |
+| `A_tonic_s0` (learned T) | 18.44 [16.32, 20.93] | 5.86 [5.41, 6.36] | 1.64 |
+| `A_tonic_s1` (learned T) | 18.41 [16.35, 20.77] | 5.80 [5.32, 6.28] | 1.59 |
+| `A_fixedT_s0` (measured T) | 18.48 [16.44, 20.89] | 5.83 [5.39, 6.32] | 1.59 |
+
+Synthetic H→U omissions in the train50 labels (50 h, 12 epochs, seed 0), TER on test_unseen:
+
+| mean omission rate | base | learned T (`_tonic`) | known T (`_oracleT`) |
+| --- | --- | --- | --- |
+| 10 % (`B_inj10_*`) | 6.74 | 7.00 | 6.55 |
+| 20 % (`B_inj20_*`) | 7.40 | 7.68 | 7.34 |
+| 30 % (`B_inj30_*`) | 9.19 | 8.99 | **7.26** |
+
+Paired difference known − base at 30 %: −1.93 TER points [−2.13, −1.76]. Second seed at 30 %: `B_inj30_base_s1`
+gives 8.18 TER; `B_inj30_oracleT_s1` was stopped after 9 of 12 epochs by the GPU quota and is reported as
+preliminary in the paper.
+
+## Reproduce
+
+Everything runs on Kaggle (2 x T4, Internet on); a Kaggle account with a verified phone number is needed for GPUs.
+
+1. **`kaggle/00_prepare_data.ipynb`**: downloads JML-fon-speech-v1 one archive at a time, checks every
+   SHA-256, rebuilds the splits (checked against `data/splits_ids/SHA256SUMS_full_splits`) and packs the 51,863
+   needed WAV files into shards with a random-access index.
+2. **`kaggle/01_pilot.ipynb`** (optional, about 12 min of GPU): measures speed and memory and prints the GPU-hour plan.
+3. **`kaggle/02_train.ipynb`**: set `RUNS`, then *Save & Run All*. Add the output of `00_prepare_data` as input and,
+   from the second session on, the output of the previous `02_train` version (finished runs are carried over,
+   interrupted ones resume from `last.pt`). If little weekly quota is left, lower `SESSION_HOURS` so that the
+   session stops cleanly before the quota runs out. The paper used four sessions:
+
+   | session | `RUNS` | GPU time |
+   | --- | --- | --- |
+   | 1 | `A_base_s0`, `A_tonic_s0` | 4.4 h |
+   | 2 | `B_inj20_base`, `B_inj20_tonic`, `B_inj10_base`, `B_inj10_tonic`, `B_inj30_base`, `B_inj30_tonic` | 10.0 h |
+   | 3 | `B_inj20_oracleT`, `B_inj30_oracleT`, `B_inj10_oracleT`, `A_fixedT_s0`, `A_base_s1`, `A_tonic_s1` | 10.8 h |
+   | 4 | `A_tonic_s1` (resumed), `B_inj30_base_s1`, `B_inj30_oracleT_s1` (`SESSION_HOURS = 4.2`) | 3.8 h |
+
+4. **`kaggle/03_report.ipynb`** (CPU, about 7 min): input = output of the latest `02_train` version. Prints the
+   per-run table with intervals, the paired differences of the paper (`evaluation/paired.py`) and the tone
+   confusions used for the high-tone marking analysis.
+
+The exact command line of each run is in `kaggle/run_plan.py` (`PLAN[run_id]`). Each run writes `config.json`,
+`log.csv` (per-epoch dev scores and learned noise rate), `results.json`, `hyp_*.csv` and `stats_*.pkl`.
+
+| paper item | runs / script |
+| --- | --- |
+| Table 2 (real labels) | `A_*`; `03_report`, `evaluation/paired.py` |
+| Tables 3–4, Figures 1 and 3 (synthetic omissions) | `B_inj{10,20,30}_{base,tonic,oracleT}` |
+| Figure 2 (learned noise rate) | `eps` column of `log.csv` of the `_tonic` runs |
+| Figure 4 (high-tone marking) | `CONF` lines printed by `03_report` |
+| Figure 5 (second seed) | `log.csv` of `B_inj30_base_s1`, `B_inj30_oracleT_s1` |
+| known channel | `--oracle_T` in `training/finetune.py`, `T_fixed` in `models/finetune_model.py` |
+| channel prior | `results/tone_confusion_prior.json` (`preprocessing/tone_confusion_prior.py`) |
 
 ---
 
