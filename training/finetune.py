@@ -13,6 +13,7 @@ import torch.nn.functional as F, torch.distributed as dist
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from models.tonic import encode, greedy, NT
 from models.finetune_model import FineTuneASR
+from training.noise_estimation import pair_counts, estimate_sym, estimate_cond, natural_channel
 from evaluation.metrics import utt_stats, corpus_rates
 
 
@@ -126,10 +127,14 @@ def main():
     a_('--data_root', default='data'); a_('--splits_dir', default='data/splits')
     a_('--train', default='train100'); a_('--dev', default='dev15'); a_('--tests', default='test_unseen,agree')
     a_('--head', default='flat', choices=['flat', 'fact'])
-    a_('--noise', default='none', choices=['none', 'global', 'speaker'])
+    a_('--noise', default='none', choices=['none', 'global', 'speaker', 'hu', 'hu_speaker'])
     a_('--noise_warmup_steps', type=int, default=2000); a_('--noise_lr', type=float, default=1e-2)
     a_('--q_init', default=''); a_('--freeze_noise', action='store_true')
     a_('--oracle_T', action='store_true', help='fixed T = natural noise of --q_init composed with the known injected H->U rate')
+    a_('--oracle_rate', type=float, default=-1.0, help='with --oracle_T: use this H->U rate instead of --inject_rate (misspecified T)')
+    a_('--est_T', default='none', choices=['none', 'cond', 'sym'], help='fixed T estimated from repeated transcriptions')
+    a_('--est_from', default='train_full', help='split whose repeated texts are used by --est_T (falls back to --train)')
+    a_('--label_smoothing', type=float, default=0.0, help='CTC + this weight x cross-entropy to the uniform distribution')
     a_('--lam_eps', type=float, default=0.02); a_('--lam_b', type=float, default=1e-3); a_('--eps_max', type=float, default=0.3)
     a_('--inject_rate', type=float, default=0.0, help='synthetic H->U annotation noise on TRAIN labels only')
     a_('--inject_mode', default='uniform', choices=['uniform', 'speaker'])
@@ -174,9 +179,23 @@ def main():
     prior = json.load(open(a.q_init)) if a.q_init else None
     if a.oracle_T:  # P(observed | clean) = natural annotation noise, then the synthetic H -> U flips (mean rate)
         Tn = (1 - prior['eps_hat']) * np.eye(5) + prior['eps_hat'] * np.array(prior['Q'])
-        Ti = np.eye(5); Ti[0, 0], Ti[0, 4] = 1 - a.inject_rate, a.inject_rate
+        rr = a.inject_rate if a.oracle_rate < 0 else a.oracle_rate
+        Ti = np.eye(5); Ti[0, 0], Ti[0, 4] = 1 - rr, rr
         prior['T'] = (Tn @ Ti).tolist()
-        if rank == 0: print('oracle T', np.round(prior['T'], 4).tolist(), flush=True)
+        if rank == 0: print('oracle T (rate %.3f)' % rr, np.round(prior['T'], 4).tolist(), flush=True)
+    if a.est_T != 'none':  # channel estimated from repeated transcriptions of training speakers (no clean reference)
+        src = sp(a.est_from) if os.path.exists(sp(a.est_from)) else sp(a.train)
+        df_est = pd.read_csv(src)
+        lab = lambda r: inject(encode(r.norm), r.id, r.speaker_id, a.inject_rate, a.inject_mode, a.seed)
+        C, n_txt = pair_counts(df_est, lab)
+        if a.est_T == 'sym':
+            Te, info = estimate_sym(C)
+        else:
+            C0, _ = pair_counts(df_est, lambda r: encode(r.norm))
+            Te, info = estimate_cond(C, natural_channel(prior), C0)
+        prior['T'] = Te.tolist()
+        if rank == 0: print(f'estimated T ({a.est_T}) from {n_txt} repeated texts of {os.path.basename(src)}:', info,
+                            np.round(Te, 4).tolist(), flush=True)
     model = FineTuneASR(enc_dir, a.head, a.noise, len(spk_map), prior, a.eps_max, a.num_layers,
                         a.mask_time_prob, a.layerdrop, grad_ckpt=a.grad_ckpt).to(device)
     core = model
@@ -233,6 +252,9 @@ def main():
                 lp, l2, eps = model(W, lens, spk, train_noise=True)
             tgt = torch.cat(ys).to(device); tl = torch.tensor([len(y) for y in ys], device=device)
             loss = F.ctc_loss(lp.float().transpose(0, 1), tgt, l2, tl, blank=0, reduction='mean', zero_infinity=True)
+            if a.label_smoothing > 0:  # cross-entropy of every valid frame to the uniform distribution
+                valid = (torch.arange(lp.shape[1], device=device)[None] < l2[:, None]).float()
+                loss = loss + a.label_smoothing * (-(lp.float().mean(-1) * valid).sum() / valid.sum())
             if eps is not None and not a.freeze_noise:
                 loss = loss + a.lam_eps * eps.mean() + a.lam_b * core.noise.b.weight.pow(2).mean()
                 E.append(eps.mean().item())
