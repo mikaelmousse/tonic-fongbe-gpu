@@ -256,7 +256,9 @@ def main():
                 valid = (torch.arange(lp.shape[1], device=device)[None] < l2[:, None]).float()
                 loss = loss + a.label_smoothing * (-(lp.float().mean(-1) * valid).sum() / valid.sum())
             if eps is not None and not a.freeze_noise:
-                loss = loss + a.lam_eps * eps.mean() + a.lam_b * core.noise.b.weight.pow(2).mean()
+                loss = loss + a.lam_eps * eps.mean()
+                if core.noise.mode in ('speaker', 'hu_speaker') and a.lam_b > 0:  # b is used in forward only there (DDP)
+                    loss = loss + a.lam_b * core.noise.b.weight.pow(2).mean()
                 E.append(eps.mean().item())
             scaler.scale(loss / a.accum).backward()
             L += loss.item(); nb += 1
