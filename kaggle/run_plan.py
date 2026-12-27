@@ -49,6 +49,9 @@ PLAN['B_inj30_learnHU_nopen'] = run('mhubert', 'train50', f'{inj30} --noise hu -
 for m in (15, 45):
     PLAN[f'B_inj30_misT{m}'] = run('mhubert', 'train50', f'{inj30} {FIXED} --oracle_T --oracle_rate 0.{m:02d}')
 PLAN['B_inj30_ls'] = run('mhubert', 'train50', f'{inj30} --label_smoothing 0.1')
+# second seed (seed 1, same noise realisation as B_inj30_base_s1 / B_inj30_oracleT_s1) for the two channels without the true rate
+PLAN['B_inj30_estT_s1'] = run('mhubert', 'train50', f'{inj30} {FIXED} --est_T cond', 1)
+PLAN['B_inj30_learnHU_nopen_s1'] = run('mhubert', 'train50', f'{inj30} --noise hu --noise_lr 1e-2 --lam_eps 0 --lam_b 0 {PRIOR}', 1)
 PLAN['C_xlsr_base'] = run('xlsr', 'train100')
 PLAN['C_mms_base'] = run('mms', 'train100')
 PLAN['C_mms_tonic'] = run('mms', 'train100', TONIC)
@@ -62,7 +65,7 @@ PRIORITY = (['A_base_s0', 'A_tonic_s0', 'B_inj20_base', 'B_inj20_tonic', 'A_fixe
             + ['B_inj20_oracleT', 'B_inj30_oracleT', 'B_inj10_oracleT']
             + [f'B_inj{r}_{m}_s{s}' for s in (1, 2) for r in (30, 20, 10) for m in ('base', 'oracleT')]
             + ['B_inj30_estT', 'B_inj20_estT', 'B_inj30_estTsym', 'B_inj30_learnHU', 'B_inj30_learnHU_nopen',
-               'B_inj30_misT15', 'B_inj30_misT45', 'B_inj30_ls', 'C_xlsr_base']
+               'B_inj30_misT15', 'B_inj30_misT45', 'B_inj30_ls', 'C_xlsr_base', 'B_inj30_estT_s1', 'B_inj30_learnHU_nopen_s1']
             + ['A_base_s1', 'A_tonic_s1', 'A_base_s2', 'A_tonic_s2', 'A_fixedT_s1', 'A_fixedT_s2']
             + ['C_mms_base', 'C_mms_tonic', 'D_train20_base', 'D_train20_tonic', 'D_train50_base', 'D_train50_tonic',
                'E_fact_tonic'])
