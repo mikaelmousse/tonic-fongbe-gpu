@@ -36,9 +36,36 @@ Synthetic H→U omissions in the train50 labels (50 h, 12 epochs, seed 0), TER o
 | 20 % (`B_inj20_*`) | 7.40 | 7.68 | 7.34 |
 | 30 % (`B_inj30_*`) | 9.19 | 8.99 | **7.26** |
 
-Paired difference known − base at 30 %: −1.93 TER points [−2.13, −1.76]. Second seed at 30 %: `B_inj30_base_s1`
-gives 8.18 TER; `B_inj30_oracleT_s1` was stopped after 9 of 12 epochs by the GPU quota and is reported as
-preliminary in the paper.
+Paired difference known − base at 30 %: −1.93 TER points [−2.13, −1.76] (seed 0).
+
+## Journal extension (ToNiC with estimated channels)
+
+The journal version defines ToNiC as forward correction on the tonal tier with a channel **fixed before training
+from repeated transcriptions** (directional estimator, `--est_T cond`). All runs below are on train50 with 30 %
+mean H→U omission; paired differences are speaker-cluster bootstrap, 1000 resamples, 95 % intervals, computed by
+`evaluation/paired_journal.py` (output `results/paired_journal.json`). The high-tone ratio (H written / H in
+reference) is computed by `evaluation/high_tone_ratio.py` (`results/high_tone_ratio.json`).
+
+| channel | seed | TER | ΔTER vs base, same seed | ΔTER vs oracle, same seed | H ratio |
+| --- | --- | --- | --- | --- | --- |
+| none (`B_inj30_base`) | 0 / 1 / 2 | 9.19 / 8.18 / 8.76 | | | 0.841 / 0.893 / 0.862 |
+| oracle (`_oracleT`) | 0 / 1 / 2 | 7.26 / 7.40 / 7.40 | −1.93 / −0.78 / −1.35 | | 1.000 / 1.013 / 0.995 |
+| estimated, directional (`_estT`) | 0 | 7.51 | −1.68 [−1.87, −1.50] | +0.25 [+0.11, +0.39] | 0.979 |
+| estimated, directional (`_estT_s1`) | 1 | 7.52 | −0.66 [−0.87, −0.49] | +0.12 [−0.03, +0.27] | 0.979 |
+| learned H→U rate, no penalty (`_learnHU_nopen`) | 0 | 7.51 | −1.68 [−1.87, −1.50] | +0.25 [+0.13, +0.39] | 0.987 |
+| learned H→U rate, no penalty (`_learnHU_nopen_s1`) | 1 | 7.53 | −0.65 [−0.90, −0.42] | +0.13 [−0.01, +0.27] | 0.999 |
+| learned H→U rate, penalised (`_learnHU`) | 0 | 8.93 | −0.26 [−0.42, −0.11] | | 0.851 |
+| estimated, symmetric (`_estTsym`) | 0 | 9.33 | +0.14 [−0.00, +0.28] | | 0.844 |
+| fixed rate 0.15 / 0.45 (`_misT15`, `_misT45`) | 0 | 7.67 / 7.74 | −1.52 / −1.45 | +0.41 / +0.48 | 0.930 / 1.052 |
+| label smoothing (`_ls`) | 0 | 8.72 | −0.47 [−0.65, −0.30] | | 0.877 |
+
+Encoders on the released labels (train100, seed 0): XLS-R 300M (`C_xlsr_base`) reaches SER 15.26, TER 4.98,
+WER 23.04 on test_unseen (−0.88 TER and −3.22 SER points against mHuBERT-147). This model is published at
+https://huggingface.co/mikaelmousse/fongbe-asr-xlsr300m-tones (converted by `tools/export_hf.py` in the Kaggle
+notebook `04_export_hf`; `kaggle/05_check_hf.py` reloads it from the Hub and reproduces 40/40 test hypotheses).
+
+Journal figures: `python evaluation/journal_figures.py results <run roots...>`. All Kaggle notebooks, with their full
+logs, are public at https://www.kaggle.com/mousseangemikal/code.
 
 ## Reproduce
 
@@ -59,6 +86,11 @@ Everything runs on Kaggle (2 x T4, Internet on); a Kaggle account with a verifie
    | 2 | `B_inj20_base`, `B_inj20_tonic`, `B_inj10_base`, `B_inj10_tonic`, `B_inj30_base`, `B_inj30_tonic` | 10.0 h |
    | 3 | `B_inj20_oracleT`, `B_inj30_oracleT`, `B_inj10_oracleT`, `A_fixedT_s0`, `A_base_s1`, `A_tonic_s1` | 10.8 h |
    | 4 | `A_tonic_s1` (resumed), `B_inj30_base_s1`, `B_inj30_oracleT_s1` (`SESSION_HOURS = 4.2`) | 3.8 h |
+
+   Journal extension, later sessions (see `PRIORITY` in `kaggle/run_plan.py`): `B_inj30_learnHU`,
+   `B_inj30_learnHU_nopen`, `B_inj30_misT15`, `B_inj30_misT45`, `B_inj30_ls`, `B_inj20_estT`, `B_inj30_estT`,
+   `B_inj30_estTsym`, `B_inj30_base_s2`, `B_inj30_oracleT_s2`, `C_xlsr_base`, `B_inj30_estT_s1`,
+   `B_inj30_learnHU_nopen_s1`.
 
 4. **`kaggle/03_report.ipynb`** (CPU, about 7 min): input = output of the latest `02_train` version. Prints the
    per-run table with intervals, the paired differences of the paper (`evaluation/paired.py`) and the tone
