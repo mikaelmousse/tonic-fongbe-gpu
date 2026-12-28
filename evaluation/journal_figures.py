@@ -7,7 +7,7 @@ import matplotlib.pyplot as plt
 from matplotlib.lines import Line2D
 
 RES = sys.argv[1]           # results/ (paired_journal.json, high_tone_ratio.json)
-RUNS = sys.argv[2:]         # one or more folders holding <run>/results.json
+RUNS = sys.argv[2:]         # one or more folders holding <run>/results.json and <run>/log.csv, searched in order
 OUT = os.path.join(RES, 'figures'); os.makedirs(OUT, exist_ok=True)
 P = json.load(open(f'{RES}/paired_journal.json'))['pairs']
 H = json.load(open(f'{RES}/high_tone_ratio.json'))
@@ -81,5 +81,50 @@ ax.text(H['A_base_s0']['test_unseen'] - 0.003, len(HROWS) - 0.45, 'real labels',
 ax.set_ylim(-0.6, len(HROWS) - 0.1)
 style(ax); ax.tick_params(axis='y', length=0)
 fig.tight_layout(); fig.savefig(f'{OUT}/fig_hratio.pdf', bbox_inches='tight'); fig.savefig(f'{OUT}/fig_hratio.png', dpi=200, bbox_inches='tight'); plt.close(fig)
+
+
+# ---------- curves from the per-epoch logs ----------
+import pandas as pd
+def log(run):
+    for r in RUNS:
+        f = f'{r}/{run}/log.csv'
+        if os.path.exists(f): return pd.read_csv(f)
+    raise FileNotFoundError(run)
+
+# Figure: learned noise rate per epoch
+fig, ax = plt.subplots(figsize=(5.0, 2.9))
+CUR = [('Learned, restricted, no penalty (seed 0)', 'B_inj30_learnHU_nopen', BLUE, '-', 'o'),
+       ('Learned, restricted, no penalty (seed 1)', 'B_inj30_learnHU_nopen_s1', BLUE, (0, (4, 2)), 'o'),
+       ('Learned, restricted, penalised', 'B_inj30_learnHU', ORANGE, '-', 's'),
+       ('Learned, full (mean rate)', 'B_inj30_tonic', INK, '-', 'D')]
+for r, ls_, lab in [(29.8, (0, (1, 2)), 'realised rate, seed 0'), (28.3, (0, (1, 2)), 'seed 1')]:
+    ax.axhline(r, color=MUTED, lw=0.8, ls=ls_)
+ax.text(1.2, 29.8 + 0.8, 'realised omission rate: 29.8% (seed 0), 28.3% (seed 1)', fontsize=6.5, color=MUTED)
+for lab, run, c, ls_, m in CUR:
+    d = log(run).dropna(subset=['eps'])
+    ax.plot(d.epoch + 1, 100 * d.eps, color=c, ls=ls_, lw=2, marker=m, ms=4, mec='white', mew=0.8, label=lab)
+ax.set_xlim(1, 12.3); ax.set_ylim(-1, 34); ax.set_xticks(range(1, 13))
+ax.set_xlabel('Epoch'); ax.set_ylabel('Learned omission rate (%)')
+for s_ in ('top', 'right'): ax.spines[s_].set_visible(False)
+ax.grid(axis='y', color='#e3e3e3', lw=0.5); ax.set_axisbelow(True)
+ax.legend(loc='center right', bbox_to_anchor=(1.0, 0.45), frameon=False, fontsize=6.8)
+fig.tight_layout(); fig.savefig(f'{OUT}/fig_eps.pdf', bbox_inches='tight'); fig.savefig(f'{OUT}/fig_eps.png', dpi=200, bbox_inches='tight'); plt.close(fig)
+
+# Figure: development tone error rate per epoch, two seeds
+SYS = [('Uncorrected', 'B_inj30_base', INK, 'o'), ('Oracle channel', 'B_inj30_oracleT', BLUE, 'o'),
+       ('Estimated, directional', 'B_inj30_estT', BLUE, '^'), ('Learned, restricted, no penalty', 'B_inj30_learnHU_nopen', ORANGE, 's')]
+fig, axs = plt.subplots(1, 2, figsize=(6.4, 2.7), sharey=True)
+for ax, sfx, title in [(axs[0], '', 'Seed 0'), (axs[1], '_s1', 'Seed 1')]:
+    for lab, run, c, m in SYS:
+        d = log(run + sfx); d = d[d.epoch >= 1]
+        ls_ = (0, (4, 2)) if 'Estimated' in lab else '-'
+        ax.plot(d.epoch + 1, d.dev_TER, color=c, ls=ls_, lw=1.8, marker=m, ms=3.8, mec='white', mew=0.7, label=lab)
+    ax.set_title(title, fontsize=8.5, color=INK); ax.set_xticks(range(2, 13, 2)); ax.set_xlim(1.7, 12.3)
+    ax.set_xlabel('Epoch'); ax.set_ylim(7, 16)
+    for s_ in ('top', 'right'): ax.spines[s_].set_visible(False)
+    ax.grid(axis='y', color='#e3e3e3', lw=0.5); ax.set_axisbelow(True)
+axs[0].set_ylabel('Tone error rate, dev15 (%)')
+axs[0].legend(loc='upper right', frameon=False, fontsize=6.6)
+fig.tight_layout(); fig.savefig(f'{OUT}/fig_dev.pdf', bbox_inches='tight'); fig.savefig(f'{OUT}/fig_dev.png', dpi=200, bbox_inches='tight'); plt.close(fig)
 
 print('ok')
