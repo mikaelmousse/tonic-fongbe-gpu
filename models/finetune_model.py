@@ -18,7 +18,8 @@ class ToneNoise(nn.Module):
         zero diagonal (ToNiC).
     mode 'hu' / 'hu_speaker': T_s = T_nat T_{r_s}, where T_nat is the natural channel of the prior (fixed) and T_r moves
         mass r_s = eps_max * sigmoid(a + b_s) from H to U: the learned family restricted to the form of the oracle.
-    prior['T'] (oracle or estimated channel) overrides everything: T is then fixed."""
+    prior['T'] (oracle or estimated channel) overrides everything: T is then fixed, unless prior['revise'] is set,
+    in which case a slack delta, initialised at 0, is learned on top of it (revision of an estimated channel)."""
     def __init__(self, mode, n_spk, eps_max=0.3, prior=None):
         super().__init__()
         self.mode, self.eps_max = mode, eps_max
@@ -29,8 +30,13 @@ class ToneNoise(nn.Module):
             with torch.no_grad():
                 self.q_logit.copy_(torch.log(torch.tensor(prior['Q']) + 1e-4))
                 p0 = min(0.99, prior['eps_hat'] / eps_max); self.a.fill_(math.log(p0 / (1 - p0)))
-        # oracle / externally estimated transition matrix: used as is, never learned
+        # oracle / externally estimated transition matrix: used as is, never learned ...
         self.register_buffer('T_fixed', torch.tensor(prior['T'], dtype=torch.float) if prior and 'T' in prior else None)
+        # ... unless revise=True: T = row-normalised (T_fixed + delta), delta learned from 0 (T-Revision-style baseline)
+        self.revise = bool(prior and prior.get('revise')) and self.T_fixed is not None
+        self.delta = nn.Parameter(torch.zeros(NT, NT)) if self.revise else None
+        if self.revise:  # only delta is trained; the other parameters are unused in forward
+            for p_ in (self.a, self.b.weight, self.q_logit): p_.requires_grad_(False)
         if mode.startswith('hu'):
             assert prior is not None, '--noise hu* needs --q_init (natural channel)'
             Tn = (1 - prior['eps_hat']) * torch.eye(NT) + prior['eps_hat'] * torch.tensor(prior['Q'], dtype=torch.float)
@@ -39,8 +45,11 @@ class ToneNoise(nn.Module):
     def forward(self, spk):
         eye = torch.eye(NT, device=spk.device)
         if self.T_fixed is not None:
-            eps = (1 - self.T_fixed.diagonal().mean()).expand(spk.shape[0])
-            return self.T_fixed.expand(spk.shape[0], NT, NT), eps
+            T = self.T_fixed
+            if self.revise:
+                T = (T + self.delta).clamp(min=1e-6); T = T / T.sum(1, keepdim=True)
+            eps = (1 - T.diagonal().mean()).expand(spk.shape[0])
+            return T.expand(spk.shape[0], NT, NT), eps
         z = self.a + (self.b(spk).squeeze(-1) if self.mode in ('speaker', 'hu_speaker') else 0.0 * spk.float())
         eps = self.eps_max * torch.sigmoid(z)
         if self.mode.startswith('hu'):  # T_nat T_r, T_r = I + r (e_H e_U^T - e_H e_H^T)
