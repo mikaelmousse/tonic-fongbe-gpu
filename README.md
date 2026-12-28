@@ -64,7 +64,10 @@ WER 23.04 on test_unseen (−0.88 TER and −3.22 SER points against mHuBERT-147
 https://huggingface.co/mikaelmousse/fongbe-asr-xlsr300m-tones (converted by `tools/export_hf.py` in the Kaggle
 notebook `04_export_hf`; `kaggle/05_check_hf.py` reloads it from the Hub and reproduces 40/40 test hypotheses).
 
-Journal figures: `python evaluation/journal_figures.py results <run roots...>`. All Kaggle notebooks, with their full
+Journal figures: `python evaluation/journal_figures.py results <run roots...>`. Uncertainty of the channel
+estimators and the independence check on pairs of different speakers (Table 2 of the journal version):
+`python evaluation/estimation_uncertainty.py data/splits/train_full.csv` (CPU, about 3 min; output
+`results/estimation_uncertainty.json`). All Kaggle notebooks, with their full
 logs, are public at https://www.kaggle.com/mousseangemikal/code.
 
 ## Reproduce

@@ -3,8 +3,9 @@ message: "If you use this code, please cite it as below, and cite the JML corpus
 title: "ToNiC-GPU: full fine-tuning study of tonal annotation noise for Fongbe ASR"
 type: software
 authors:
-  - family-names: MOUSSE
-    given-names: Ange Mikaël
+  - family-names: "Mousse"
+    given-names: "Mikaël A."
+    affiliation: "Institut Universitaire de Technologie, Université de Parakou, Benin"
 license: MIT
 repository-code: "https://github.com/mikaelmousse/tonic-fongbe-gpu"
 date-released: "2026-12-19"
