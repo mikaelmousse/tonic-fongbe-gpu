@@ -54,6 +54,13 @@ PLAN['B_inj30_estT_s1'] = run('mhubert', 'train50', f'{inj30} {FIXED} --est_T co
 PLAN['B_inj30_learnHU_nopen_s1'] = run('mhubert', 'train50', f'{inj30} --noise hu --noise_lr 1e-2 --lam_eps 0 --lam_b 0 {PRIOR}', 1)
 # second seed at 20 % (seed 1): estimated channel next to B_inj20_base_s1 / B_inj20_oracleT_s1
 PLAN['B_inj20_estT_s1'] = run('mhubert', 'train50', '--inject_rate 0.2 --inject_mode speaker --eps_max 0.7 ' + FIXED + ' --est_T cond', 1)
+# published-method baselines at 30 % (seeds 0 and 1): revision of the estimated channel (T-Revision-style: slack learned
+# on top of the estimate, no penalty) and a noise-robust loss (generalised cross-entropy on the per-token CTC likelihood)
+for s in (0, 1):
+    sfx = '' if s == 0 else f'_s{s}'
+    PLAN[f'B_inj30_estTrev{sfx}'] = run('mhubert', 'train50', f'{inj30} --noise global --lam_eps 0 --lam_b 0 {PRIOR} '
+                                        '--est_T cond --revise_T --noise_lr 1e-4', s)
+    PLAN[f'B_inj30_gce{sfx}'] = run('mhubert', 'train50', f'{inj30} --gce_q 0.7', s)
 PLAN['C_xlsr_base'] = run('xlsr', 'train100')
 PLAN['C_mms_base'] = run('mms', 'train100')
 PLAN['C_mms_tonic'] = run('mms', 'train100', TONIC)
@@ -67,7 +74,8 @@ PRIORITY = (['A_base_s0', 'A_tonic_s0', 'B_inj20_base', 'B_inj20_tonic', 'A_fixe
             + ['B_inj20_oracleT', 'B_inj30_oracleT', 'B_inj10_oracleT']
             + [f'B_inj{r}_{m}_s{s}' for s in (1, 2) for r in (30, 20, 10) for m in ('base', 'oracleT')]
             + ['B_inj30_estT', 'B_inj20_estT', 'B_inj30_estTsym', 'B_inj30_learnHU', 'B_inj30_learnHU_nopen',
-               'B_inj30_misT15', 'B_inj30_misT45', 'B_inj30_ls', 'C_xlsr_base', 'B_inj30_estT_s1', 'B_inj30_learnHU_nopen_s1', 'B_inj20_estT_s1']
+               'B_inj30_misT15', 'B_inj30_misT45', 'B_inj30_ls', 'C_xlsr_base', 'B_inj30_estT_s1', 'B_inj30_learnHU_nopen_s1', 'B_inj20_estT_s1',
+               'B_inj30_estTrev', 'B_inj30_estTrev_s1', 'B_inj30_gce', 'B_inj30_gce_s1']
             + ['A_base_s1', 'A_tonic_s1', 'A_base_s2', 'A_tonic_s2', 'A_fixedT_s1', 'A_fixedT_s2']
             + ['C_mms_base', 'C_mms_tonic', 'D_train20_base', 'D_train20_tonic', 'D_train50_base', 'D_train50_tonic',
                'E_fact_tonic'])
