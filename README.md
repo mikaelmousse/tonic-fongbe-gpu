@@ -28,6 +28,8 @@ Real labels, train100 (100 h), 8 epochs:
 | `A_tonic_s1` (learned T) | 18.41 [16.35, 20.77] | 5.80 [5.32, 6.28] | 1.59 |
 | `A_fixedT_s0` (measured T) | 18.48 [16.44, 20.89] | 5.83 [5.39, 6.32] | 1.59 |
 
+Third seed and known channel with seed 1 (one A100, `results/colab_runs/`; SER / TER on test_unseen): `A_base_s2` 18.28 / 5.83, `A_tonic_s2` 18.26 / 5.81, `A_fixedT_s1` 17.95 / 5.73.
+
 Synthetic H→U omissions in the train50 labels (50 h, 12 epochs, seed 0), TER on test_unseen:
 
 | mean omission rate | base | learned T (`_tonic`) | known T (`_oracleT`) |
@@ -58,9 +60,19 @@ reference) is computed by `evaluation/high_tone_ratio.py` (`results/high_tone_ra
 | estimated, symmetric (`_estTsym`) | 0 | 9.33 | +0.14 [−0.00, +0.28] | | 0.844 |
 | fixed rate 0.15 / 0.45 (`_misT15`, `_misT45`) | 0 | 7.67 / 7.74 | −1.52 / −1.45 | +0.41 / +0.48 | 0.930 / 1.052 |
 | label smoothing (`_ls`) | 0 | 8.72 | −0.47 [−0.65, −0.30] | | 0.877 |
+| estimated, then revised (T-Revision style, `_estTrev`) † | 0 | 7.24 | −1.95 [−2.15, −1.77] | −0.02 [−0.18, +0.12] | 0.995 |
+| estimated, then revised (`_estTrev_s1`) † | 1 | 7.11 | −1.06 [−1.27, −0.89] | −0.29 [−0.40, −0.16] | 0.992 |
+| generalised cross-entropy, q = 0.7 (`_gce`) † | 0 | 8.33 | −0.86 [−1.00, −0.73] | | 0.877 |
+| generalised cross-entropy (`_gce_s1`) † | 1 | 8.38 | +0.20 [+0.03, +0.37] | | 0.881 |
+
+† Trained on one A100 (Google Colab, `colab/colab_train.ipynb`), the other runs on two T4 (Kaggle); the effective batch
+and steps per epoch are the same. The revised channel improves on the fixed estimate in both seeds (−0.27 [−0.42, −0.13]
+and −0.40 [−0.55, −0.26] TER points); GCE stays 0.82 and 0.86 points behind it and keeps the under-marking.
+At 20 % with seed 1 (A100): base 7.12, oracle 7.00, estimated 7.03 TER (estimated − oracle +0.03 [−0.09, +0.17]).
 
 Encoders on the released labels (train100, seed 0): XLS-R 300M (`C_xlsr_base`) reaches SER 15.26, TER 4.98,
-WER 23.04 on test_unseen (−0.88 TER and −3.22 SER points against mHuBERT-147). This model is published at
+WER 23.04 on test_unseen (−0.88 TER and −3.22 SER points against mHuBERT-147); MMS-300M (`C_mms_base`, A100) reaches
+SER 14.95, TER 5.01, WER 22.32 (−0.85 TER and −3.53 SER points against mHuBERT-147). This model is published at
 https://huggingface.co/mikaelmousse/fongbe-asr-xlsr300m-tones (converted by `tools/export_hf.py` in the Kaggle
 notebook `04_export_hf`; `kaggle/05_check_hf.py` reloads it from the Hub and reproduces 40/40 test hypotheses).
 
@@ -68,7 +80,9 @@ Journal figures: `python evaluation/journal_figures.py results <run roots...>`. 
 estimators and the independence check on pairs of different speakers (Table 2 of the journal version):
 `python evaluation/estimation_uncertainty.py data/splits/train_full.csv` (CPU, about 3 min; output
 `results/estimation_uncertainty.json`). All Kaggle notebooks, with their full
-logs, are public at https://www.kaggle.com/mousseangemikal/code.
+logs, are public at https://www.kaggle.com/mousseangemikal/code. The eleven A100 runs were executed with
+`colab/colab_train.ipynb`; their config, per-epoch log, training log, scores and test hypotheses are in
+`results/colab_runs/<run>/`.
 
 ## Reproduce
 
