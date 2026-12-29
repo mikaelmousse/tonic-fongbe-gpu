@@ -174,7 +174,7 @@ of each run to Google Drive. On an A100 a run on train50 takes about 0.5 h, a ru
 python evaluation/paired_journal.py <run roots...>      # all paired bootstrap differences -> results/paired_journal.json
 python evaluation/high_tone_ratio.py <run roots...>     # high-tone ratios -> results/high_tone_ratio.json
 python evaluation/estimation_uncertainty.py data/splits/train_full.csv   # Table 2 (channel estimates, about 3 min)
-python evaluation/journal_figures.py results <run roots...>              # Figures 1-4 -> results/figures/
+python evaluation/journal_figures.py results <run roots...>              # Figures 1-10 -> results/figures/
 ```
 
 | article item | runs / script |
@@ -184,9 +184,14 @@ python evaluation/journal_figures.py results <run roots...>              # Figur
 | Table 4 (real labels) | `A_*`, `C_xlsr_base`, `C_mms_base` |
 | Table 5 (controlled omissions) | `B_inj*` |
 | Table 6 (paired differences) | `results/paired_journal.json` |
-| Figure 1 (learned rate per epoch) | `log.csv` of `B_inj30_{tonic,learnHU,learnHU_nopen}`, `B_inj30_learnHU_nopen_s1` |
-| Figure 2 (dev tone error per epoch) | `log.csv` of `B_inj30_{base,oracleT,estT,learnHU_nopen}` and their `_s1` |
-| Figures 3–4 (paired differences, high-tone ratio) | `results/paired_journal.json`, `results/high_tone_ratio.json` |
+| Figure 1 (accuracy of the estimators) | no training run; `results/estimation_uncertainty.json` |
+| Figure 2 (learned rate per epoch) | `log.csv` of `B_inj30_{tonic,learnHU,learnHU_nopen}`, `B_inj30_learnHU_nopen_s1` |
+| Figure 3 (dev tone error per epoch) | `log.csv` of `B_inj30_{base,oracleT,estT,learnHU_nopen}` and their `_s1` |
+| Figures 4–5 (paired differences, high-tone ratio) | `results/paired_journal.json`, `results/high_tone_ratio.json` |
+| Figure 6 (dev gain per epoch) | `log.csv` of `B_inj30_{base,oracleT,estT,estTrev,learnHU_nopen,gce}` and their `_s1` |
+| Figure 7 (test gains across settings) | `results/paired_journal.json` |
+| Figures 8–9 (gain vs. omission rate, vs. assumed rate) | `results/paired_journal.json`, `results/high_tone_ratio.json` |
+| Figure 10 (dev syllable error per epoch) | `log.csv` of `B_inj30_{base,oracleT,estT,estTrev,gce}` and their `_s1` |
 | estimated channel | `--est_T cond` in `training/finetune.py`, `training/noise_estimation.py` |
 | revised channel, GCE | `--revise_T`, `--gce_q` in `training/finetune.py`; `delta` in `models/finetune_model.py` |
 
