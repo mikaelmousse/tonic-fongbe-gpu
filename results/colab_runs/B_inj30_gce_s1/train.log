@@ -1,0 +1,158 @@
+
+Fetching 4 files:   0%|          | 0/4 [00:00<?, ?it/s]
+Fetching 4 files: 100%|██████████| 4/4 [00:00<00:00, 1128.34it/s]
+train 23100 utts 50.0 h ; injected tone flips 59594
+
+Loading weights:   0%|          | 0/211 [00:00<?, ?it/s]
+Loading weights: 100%|██████████| 211/211 [00:00<00:00, 6507.91it/s]
+/content/tonic-fongbe-gpu/training/finetune.py:283: UserWarning: Detected call of `lr_scheduler.step()` before `optimizer.step()`. In PyTorch 1.1.0 and later, you should call them in the opposite order: `optimizer.step()` before `lr_scheduler.step()`.  Failure to do this will result in PyTorch skipping the first value of the learning rate schedule. See more details at https://pytorch.org/docs/stable/optim.html#how-to-adjust-learning-rate
+  scaler.update(); sched.step(); opt.zero_grad(set_to_none=True)
+[W1229 00:22:09.207881482 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 2097152000 bytes (free: 962002944, total: 42405855232).
+ep 0 batch 50/572 step 50 loss 20.569 0.27s/batch eps 0.0000
+ep 0 batch 100/572 step 100 loss 20.690 0.26s/batch eps 0.0000
+ep 0 batch 150/572 step 150 loss 20.362 0.25s/batch eps 0.0000
+ep 0 batch 200/572 step 200 loss 19.844 0.25s/batch eps 0.0000
+ep 0 batch 250/572 step 250 loss 19.212 0.25s/batch eps 0.0000
+ep 0 batch 300/572 step 300 loss 18.589 0.25s/batch eps 0.0000
+ep 0 batch 350/572 step 350 loss 17.942 0.25s/batch eps 0.0000
+ep 0 batch 400/572 step 400 loss 17.309 0.25s/batch eps 0.0000
+ep 0 batch 450/572 step 450 loss 16.631 0.25s/batch eps 0.0000
+ep 0 batch 500/572 step 500 loss 15.990 0.25s/batch eps 0.0000
+ep 0 batch 550/572 step 550 loss 15.335 0.25s/batch eps 0.0000
+{"epoch": 0, "loss": 15.061, "sec": 143.645, "step": 572, "eps": null, "dev_CER": 100.0, "dev_CER_base": 100.0, "dev_WER": 100.0, "dev_WER_base": 100.0, "dev_SER": 100.0, "dev_SER_base": 100.0, "dev_TER": 0.0}
+ep 1 batch 50/572 step 622 loss 7.511 0.25s/batch eps 0.0000
+ep 1 batch 100/572 step 672 loss 6.979 0.25s/batch eps 0.0000
+ep 1 batch 150/572 step 722 loss 6.540 0.24s/batch eps 0.0000
+ep 1 batch 200/572 step 772 loss 6.171 0.24s/batch eps 0.0000
+ep 1 batch 250/572 step 822 loss 5.899 0.24s/batch eps 0.0000
+ep 1 batch 300/572 step 872 loss 5.653 0.24s/batch eps 0.0000
+ep 1 batch 350/572 step 922 loss 5.421 0.24s/batch eps 0.0000
+ep 1 batch 400/572 step 972 loss 5.234 0.24s/batch eps 0.0000
+ep 1 batch 450/572 step 1022 loss 5.053 0.24s/batch eps 0.0000
+ep 1 batch 500/572 step 1072 loss 4.847 0.24s/batch eps 0.0000
+ep 1 batch 550/572 step 1122 loss 4.612 0.25s/batch eps 0.0000
+{"epoch": 1, "loss": 4.505, "sec": 146.174, "step": 1144, "eps": null, "dev_CER": 56.933, "dev_CER_base": 52.014, "dev_WER": 99.982, "dev_WER_base": 99.982, "dev_SER": 76.363, "dev_SER_base": 67.695, "dev_TER": 27.525}
+ep 2 batch 50/572 step 1194 loss 1.606 0.25s/batch eps 0.0000
+ep 2 batch 100/572 step 1244 loss 1.511 0.25s/batch eps 0.0000
+ep 2 batch 150/572 step 1294 loss 1.449 0.25s/batch eps 0.0000
+ep 2 batch 200/572 step 1344 loss 1.388 0.24s/batch eps 0.0000
+ep 2 batch 250/572 step 1394 loss 1.348 0.24s/batch eps 0.0000
+ep 2 batch 300/572 step 1444 loss 1.305 0.24s/batch eps 0.0000
+ep 2 batch 350/572 step 1494 loss 1.261 0.24s/batch eps 0.0000
+ep 2 batch 400/572 step 1544 loss 1.231 0.24s/batch eps 0.0000
+ep 2 batch 450/572 step 1594 loss 1.203 0.24s/batch eps 0.0000
+ep 2 batch 500/572 step 1644 loss 1.175 0.25s/batch eps 0.0000
+ep 2 batch 550/572 step 1694 loss 1.155 0.25s/batch eps 0.0000
+{"epoch": 2, "loss": 1.144, "sec": 149.082, "step": 1716, "eps": null, "dev_CER": 19.296, "dev_CER_base": 15.613, "dev_WER": 54.164, "dev_WER_base": 43.615, "dev_SER": 36.595, "dev_SER_base": 24.339, "dev_TER": 15.982}
+ep 3 batch 50/572 step 1766 loss 0.900 0.25s/batch eps 0.0000
+ep 3 batch 100/572 step 1816 loss 0.884 0.25s/batch eps 0.0000
+ep 3 batch 150/572 step 1866 loss 0.859 0.25s/batch eps 0.0000
+ep 3 batch 200/572 step 1916 loss 0.849 0.25s/batch eps 0.0000
+ep 3 batch 250/572 step 1966 loss 0.844 0.25s/batch eps 0.0000
+ep 3 batch 300/572 step 2016 loss 0.825 0.25s/batch eps 0.0000
+ep 3 batch 350/572 step 2066 loss 0.789 0.25s/batch eps 0.0000
+ep 3 batch 400/572 step 2116 loss 0.758 0.25s/batch eps 0.0000
+ep 3 batch 450/572 step 2166 loss 0.735 0.25s/batch eps 0.0000
+ep 3 batch 500/572 step 2216 loss 0.716 0.25s/batch eps 0.0000
+ep 3 batch 550/572 step 2266 loss 0.700 0.25s/batch eps 0.0000
+{"epoch": 3, "loss": 0.694, "sec": 149.493, "step": 2288, "eps": null, "dev_CER": 15.642, "dev_CER_base": 12.968, "dev_WER": 43.712, "dev_WER_base": 34.749, "dev_SER": 29.753, "dev_SER_base": 20.502, "dev_TER": 11.545}
+ep 4 batch 50/572 step 2338 loss 0.551 0.24s/batch eps 0.0000
+ep 4 batch 100/572 step 2388 loss 0.538 0.25s/batch eps 0.0000
+ep 4 batch 150/572 step 2438 loss 0.534 0.25s/batch eps 0.0000
+ep 4 batch 200/572 step 2488 loss 0.534 0.25s/batch eps 0.0000
+ep 4 batch 250/572 step 2538 loss 0.528 0.25s/batch eps 0.0000
+ep 4 batch 300/572 step 2588 loss 0.529 0.25s/batch eps 0.0000
+ep 4 batch 350/572 step 2638 loss 0.525 0.24s/batch eps 0.0000
+ep 4 batch 400/572 step 2688 loss 0.522 0.25s/batch eps 0.0000
+ep 4 batch 450/572 step 2738 loss 0.521 0.25s/batch eps 0.0000
+ep 4 batch 500/572 step 2788 loss 0.520 0.25s/batch eps 0.0000
+ep 4 batch 550/572 step 2838 loss 0.518 0.25s/batch eps 0.0000
+{"epoch": 4, "loss": 0.518, "sec": 149.463, "step": 2860, "eps": null, "dev_CER": 14.255, "dev_CER_base": 11.733, "dev_WER": 39.376, "dev_WER_base": 30.792, "dev_SER": 27.338, "dev_SER_base": 18.825, "dev_TER": 10.403}
+ep 5 batch 50/572 step 2910 loss 0.488 0.24s/batch eps 0.0000
+ep 5 batch 100/572 step 2960 loss 0.487 0.24s/batch eps 0.0000
+ep 5 batch 150/572 step 3010 loss 0.483 0.24s/batch eps 0.0000
+ep 5 batch 200/572 step 3060 loss 0.484 0.24s/batch eps 0.0000
+ep 5 batch 250/572 step 3110 loss 0.484 0.25s/batch eps 0.0000
+ep 5 batch 300/572 step 3160 loss 0.484 0.25s/batch eps 0.0000
+ep 5 batch 350/572 step 3210 loss 0.483 0.25s/batch eps 0.0000
+ep 5 batch 400/572 step 3260 loss 0.483 0.25s/batch eps 0.0000
+ep 5 batch 450/572 step 3310 loss 0.484 0.25s/batch eps 0.0000
+ep 5 batch 500/572 step 3360 loss 0.483 0.25s/batch eps 0.0000
+ep 5 batch 550/572 step 3410 loss 0.482 0.25s/batch eps 0.0000
+{"epoch": 5, "loss": 0.482, "sec": 149.31, "step": 3432, "eps": null, "dev_CER": 13.867, "dev_CER_base": 11.164, "dev_WER": 38.468, "dev_WER_base": 29.329, "dev_SER": 26.742, "dev_SER_base": 17.751, "dev_TER": 10.867}
+ep 6 batch 50/572 step 3482 loss 0.461 0.25s/batch eps 0.0000
+ep 6 batch 100/572 step 3532 loss 0.457 0.25s/batch eps 0.0000
+ep 6 batch 150/572 step 3582 loss 0.458 0.25s/batch eps 0.0000
+ep 6 batch 200/572 step 3632 loss 0.457 0.25s/batch eps 0.0000
+ep 6 batch 250/572 step 3682 loss 0.456 0.25s/batch eps 0.0000
+ep 6 batch 300/572 step 3732 loss 0.458 0.25s/batch eps 0.0000
+ep 6 batch 350/572 step 3782 loss 0.458 0.25s/batch eps 0.0000
+ep 6 batch 400/572 step 3832 loss 0.457 0.25s/batch eps 0.0000
+ep 6 batch 450/572 step 3882 loss 0.460 0.25s/batch eps 0.0000
+ep 6 batch 500/572 step 3932 loss 0.460 0.25s/batch eps 0.0000
+ep 6 batch 550/572 step 3982 loss 0.459 0.25s/batch eps 0.0000
+{"epoch": 6, "loss": 0.459, "sec": 149.767, "step": 4004, "eps": null, "dev_CER": 12.697, "dev_CER_base": 10.387, "dev_WER": 35.137, "dev_WER_base": 27.029, "dev_SER": 24.246, "dev_SER_base": 16.621, "dev_TER": 9.106}
+ep 7 batch 50/572 step 4054 loss 0.447 0.25s/batch eps 0.0000
+ep 7 batch 100/572 step 4104 loss 0.442 0.25s/batch eps 0.0000
+ep 7 batch 150/572 step 4154 loss 0.440 0.25s/batch eps 0.0000
+ep 7 batch 200/572 step 4204 loss 0.441 0.25s/batch eps 0.0000
+ep 7 batch 250/572 step 4254 loss 0.441 0.25s/batch eps 0.0000
+ep 7 batch 300/572 step 4304 loss 0.441 0.25s/batch eps 0.0000
+ep 7 batch 350/572 step 4354 loss 0.439 0.25s/batch eps 0.0000
+ep 7 batch 400/572 step 4404 loss 0.440 0.25s/batch eps 0.0000
+ep 7 batch 450/572 step 4454 loss 0.441 0.25s/batch eps 0.0000
+ep 7 batch 500/572 step 4504 loss 0.440 0.25s/batch eps 0.0000
+ep 7 batch 550/572 step 4554 loss 0.442 0.25s/batch eps 0.0000
+{"epoch": 7, "loss": 0.441, "sec": 149.392, "step": 4576, "eps": null, "dev_CER": 12.59, "dev_CER_base": 10.076, "dev_WER": 34.987, "dev_WER_base": 26.465, "dev_SER": 24.177, "dev_SER_base": 16.174, "dev_TER": 9.459}
+ep 8 batch 50/572 step 4626 loss 0.428 0.25s/batch eps 0.0000
+ep 8 batch 100/572 step 4676 loss 0.432 0.24s/batch eps 0.0000
+ep 8 batch 150/572 step 4726 loss 0.426 0.25s/batch eps 0.0000
+ep 8 batch 200/572 step 4776 loss 0.424 0.25s/batch eps 0.0000
+ep 8 batch 250/572 step 4826 loss 0.422 0.25s/batch eps 0.0000
+ep 8 batch 300/572 step 4876 loss 0.422 0.25s/batch eps 0.0000
+ep 8 batch 350/572 step 4926 loss 0.422 0.25s/batch eps 0.0000
+ep 8 batch 400/572 step 4976 loss 0.420 0.25s/batch eps 0.0000
+ep 8 batch 450/572 step 5026 loss 0.421 0.25s/batch eps 0.0000
+ep 8 batch 500/572 step 5076 loss 0.421 0.25s/batch eps 0.0000
+ep 8 batch 550/572 step 5126 loss 0.422 0.25s/batch eps 0.0000
+{"epoch": 8, "loss": 0.422, "sec": 149.1, "step": 5148, "eps": null, "dev_CER": 12.212, "dev_CER_base": 9.877, "dev_WER": 33.701, "dev_WER_base": 25.399, "dev_SER": 23.389, "dev_SER_base": 15.715, "dev_TER": 9.063}
+ep 9 batch 50/572 step 5198 loss 0.421 0.24s/batch eps 0.0000
+ep 9 batch 100/572 step 5248 loss 0.428 0.24s/batch eps 0.0000
+ep 9 batch 150/572 step 5298 loss 0.417 0.24s/batch eps 0.0000
+ep 9 batch 200/572 step 5348 loss 0.415 0.25s/batch eps 0.0000
+ep 9 batch 250/572 step 5398 loss 0.416 0.25s/batch eps 0.0000
+ep 9 batch 300/572 step 5448 loss 0.416 0.25s/batch eps 0.0000
+ep 9 batch 350/572 step 5498 loss 0.414 0.25s/batch eps 0.0000
+ep 9 batch 400/572 step 5548 loss 0.412 0.25s/batch eps 0.0000
+ep 9 batch 450/572 step 5598 loss 0.413 0.24s/batch eps 0.0000
+ep 9 batch 500/572 step 5648 loss 0.413 0.24s/batch eps 0.0000
+ep 9 batch 550/572 step 5698 loss 0.413 0.24s/batch eps 0.0000
+{"epoch": 9, "loss": 0.411, "sec": 149.322, "step": 5720, "eps": null, "dev_CER": 12.099, "dev_CER_base": 9.693, "dev_WER": 33.656, "dev_WER_base": 25.187, "dev_SER": 23.19, "dev_SER_base": 15.274, "dev_TER": 9.28}
+ep 10 batch 50/572 step 5770 loss 0.398 0.25s/batch eps 0.0000
+ep 10 batch 100/572 step 5820 loss 0.402 0.25s/batch eps 0.0000
+ep 10 batch 150/572 step 5870 loss 0.405 0.25s/batch eps 0.0000
+ep 10 batch 200/572 step 5920 loss 0.404 0.24s/batch eps 0.0000
+ep 10 batch 250/572 step 5970 loss 0.405 0.24s/batch eps 0.0000
+ep 10 batch 300/572 step 6020 loss 0.404 0.24s/batch eps 0.0000
+ep 10 batch 350/572 step 6070 loss 0.403 0.24s/batch eps 0.0000
+ep 10 batch 400/572 step 6120 loss 0.402 0.25s/batch eps 0.0000
+ep 10 batch 450/572 step 6170 loss 0.402 0.25s/batch eps 0.0000
+ep 10 batch 500/572 step 6220 loss 0.401 0.24s/batch eps 0.0000
+ep 10 batch 550/572 step 6270 loss 0.404 0.24s/batch eps 0.0000
+{"epoch": 10, "loss": 0.404, "sec": 148.822, "step": 6292, "eps": null, "dev_CER": 11.912, "dev_CER_base": 9.539, "dev_WER": 33.031, "dev_WER_base": 24.817, "dev_SER": 22.718, "dev_SER_base": 14.957, "dev_TER": 9.071}
+ep 11 batch 50/572 step 6342 loss 0.410 0.24s/batch eps 0.0000
+ep 11 batch 100/572 step 6392 loss 0.408 0.24s/batch eps 0.0000
+ep 11 batch 150/572 step 6442 loss 0.404 0.24s/batch eps 0.0000
+ep 11 batch 200/572 step 6492 loss 0.402 0.24s/batch eps 0.0000
+ep 11 batch 250/572 step 6542 loss 0.401 0.24s/batch eps 0.0000
+ep 11 batch 300/572 step 6592 loss 0.399 0.24s/batch eps 0.0000
+ep 11 batch 350/572 step 6642 loss 0.398 0.24s/batch eps 0.0000
+ep 11 batch 400/572 step 6692 loss 0.400 0.24s/batch eps 0.0000
+ep 11 batch 450/572 step 6742 loss 0.399 0.24s/batch eps 0.0000
+ep 11 batch 500/572 step 6792 loss 0.397 0.24s/batch eps 0.0000
+ep 11 batch 550/572 step 6842 loss 0.398 0.24s/batch eps 0.0000
+{"epoch": 11, "loss": 0.398, "sec": 148.719, "step": 6864, "eps": null, "dev_CER": 11.772, "dev_CER_base": 9.508, "dev_WER": 32.528, "dev_WER_base": 24.57, "dev_SER": 22.402, "dev_SER_base": 14.97, "dev_TER": 8.682}
+dev15 {'CER': 11.77, 'CER_base': 9.51, 'WER': 32.53, 'WER_base': 24.57, 'SER': 22.4, 'SER_base': 14.97, 'TER': 8.68}
+test_unseen {'CER': 12.13, 'CER_base': 9.98, 'WER': 31.97, 'WER_base': 24.62, 'SER': 22.05, 'SER_base': 14.87, 'TER': 8.38}
+agree {'CER': 5.61, 'CER_base': 3.86, 'WER': 18.37, 'WER_base': 11.53, 'SER': 11.68, 'SER_base': 6.18, 'TER': 5.87}
+DONE /content/experiments/B_inj30_gce_s1
