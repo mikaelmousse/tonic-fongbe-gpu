@@ -1,20 +1,84 @@
-# Tone-noise correction for fine-tuned Fongbe ASR (ToNiC-GPU)
+# ToNiC: tone-noise correction for Fongbe speech recognition (code, runs and model)
 
-Code, run plan and Kaggle notebooks behind the paper
+Code, run plan, notebooks, logs and results behind the article
 
-> **Tone-Noise Correction for Fine-Tuned Fongbe Speech Recognition**
-> Mikaël A. Mousse, Institut Universitaire de Technologie, Université de Parakou, Benin (2026).
-> Preprint: link to be added.
+> **ToNiC: Tone-Noise Correction With Annotation Channels Estimated From Repeated Transcriptions for Fongbe Speech
+> Recognition.** Mikaël A. Mousse, Institut Universitaire de Technologie, Université de Parakou, Benin.
+> Manuscript submitted to ACM TALLIP (not yet published; no preprint).
 
-The paper fine-tunes mHuBERT-147 for tone-marked Fongbe ASR on JML-fon-speech-v1 and compares three tone
-channels used during training: none, a speaker-conditioned channel learned with the model (ToNiC), and a fixed,
-known channel. Main findings: the learned channel collapses to the identity and does not help; a known channel
-cancels the high-tone under-marking caused by omissions and cuts the tone error rate by 1.93 points at 30 %
-synthetic omission.
+Fongbe transcriptions often omit written high tones. The article fine-tunes self-supervised encoders (mHuBERT-147,
+XLS-R 300M, MMS-300M) with a CTC head on JML-fon-speech-v1 (speaker-disjoint splits) and studies forward loss
+correction of this noise on the tonal tier. **ToNiC** is the version in which the noise channel is **estimated before
+training from repeated transcriptions of the same texts, with a directional estimator, and kept fixed**
+(`--est_T cond`). It is compared with no correction, the true (oracle) channel, misspecified channels, a symmetric
+estimate, channels learned jointly with the model (full, and restricted to one H→U rate with or without the
+least-noise penalty), label smoothing, a revision of the estimated channel during training (T-Revision style) and
+generalised cross-entropy.
+
+Main findings (test_unseen, paired speaker-cluster bootstrap):
+- under 30 % injected omission of high tones, ToNiC lowers the tone error rate by 1.68 and 0.66 points in two
+  noise realisations and restores the marking of high tones; it is 0.25 points behind the oracle with seed 0 and
+  indistinguishable from it with seed 1; revised during training, the estimated channel reaches the oracle;
+- a channel learned jointly with the model under the least-noise penalty collapses to the identity (the article
+  explains why); without the penalty, a channel restricted to one H→U rate recovers the rate;
+- a symmetric estimate, label smoothing and generalised cross-entropy do not remove the under-marking;
+- on the labels as released (natural noise about 2 % per transcription), no correction is needed.
+
+In earlier drafts of this repository "ToNiC" referred to the channel learned with the model (runs `*_tonic`); the run
+identifiers were kept, but in the article these runs are the "learned, full" channel, not ToNiC.
+
+## Where each run was executed
+
+The article reports 40 fine-tuning runs, all defined in `kaggle/run_plan.py` (`PLAN[run_id]` gives the exact command
+line of `training/finetune.py`).
+
+**29 runs on Kaggle (2 × T4, public notebook [`02_train`](https://www.kaggle.com/code/mousseangemikal/02-train)).**
+Each version of the notebook clones this repository and prints the commit it used. The light outputs of the 29 runs
+are in the outputs of versions 5, 7 and 8 of `02_train` (finished runs are carried over from one version to the next).
+
+| block | runs |
+| --- | --- |
+| real labels | `A_base_s0`, `A_base_s1`, `A_tonic_s0`, `A_tonic_s1`, `A_fixedT_s0` |
+| encoders | `C_xlsr_base` |
+| controlled omissions, true channel | `B_inj10_{base,tonic,oracleT}`, `B_inj20_{base,tonic,oracleT}`, `B_inj30_{base,tonic,oracleT}`, `B_inj30_{base,oracleT}_s1`, `B_inj30_{base,oracleT}_s2` |
+| without the true rate | `B_inj20_estT`, `B_inj30_estT`, `B_inj30_estT_s1`, `B_inj30_estTsym`, `B_inj30_learnHU`, `B_inj30_learnHU_nopen`, `B_inj30_learnHU_nopen_s1`, `B_inj30_misT15`, `B_inj30_misT45` |
+| other noise-robust training | `B_inj30_ls` |
+
+**11 runs on Google Colab (one A100 40 GB, notebook `colab/colab_train.ipynb`).** Same code and run definitions; the
+buckets are twice as large so that the effective batch and the number of steps per epoch equal those of the two
+T4 GPUs. Light outputs (config, per-epoch log, training log, scores, test hypotheses) are in `results/colab_runs/<run>/`.
+
+| block | runs |
+| --- | --- |
+| real labels | `A_base_s2`, `A_tonic_s2`, `A_fixedT_s1` |
+| encoders | `C_mms_base` |
+| controlled omissions, 20 %, seed 1 | `B_inj20_base_s1`, `B_inj20_oracleT_s1`, `B_inj20_estT_s1` |
+| other noise-robust training | `B_inj30_estTrev`, `B_inj30_estTrev_s1`, `B_inj30_gce`, `B_inj30_gce_s1` |
+
+The paired comparisons that cross hardware are marked in the article; the third seed of the uncorrected model on
+real labels (A100) differs from seed 0 (T4) by −0.03 TER points [−0.14, +0.08].
+
+## What is not in this repository
+
+- **Model weights.** Only `C_xlsr_base` is released (Hugging Face, see below). The checkpoints of the other Kaggle runs
+  were not published, and those of the 11 Colab runs were not kept (they stayed on the Colab machine, which was
+  deleted after the runs).
+- **Colab execution log.** The Colab notebook was run from this repository without saving its printed output;
+  the per-run training logs (`train.log`) and per-epoch logs (`log.csv`) are in `results/colab_runs/`.
+- **`stats_*.pkl`** of the Colab runs: not needed, `evaluation/paired_journal.py` recomputes everything from the
+  hypothesis files.
+- **Audio and transcripts of the corpus**: download JML-fon-speech-v1 from Hugging Face; `kaggle/00_prepare_data`
+  rebuilds the splits and checks them against `data/splits_ids/SHA256SUMS_full_splits`.
+- **Runs defined but never executed** (kept in `run_plan.py`, not used in the article): `A_fixedT_s2`,
+  `B_inj10_{base,oracleT}_s{1,2}`, `B_inj20_{base,oracleT}_s2`, `C_mms_tonic`, `D_train{20,50}_{base,tonic}`,
+  `E_fact_tonic`.
+- **Language-model decoding**: all results use greedy CTC decoding.
+- The folders `experiments/E*`, `training/train.py`, `preprocessing/features.py`, `experiments/layer_probe.py` and the
+  scripts in `scripts/` belong to an earlier exploratory phase on frozen features and are not used by the article.
 
 ## Main results (test_unseen: 2,676 utterances, 60 unseen speakers)
 
-All numbers come from the `03_report` notebook (speaker-cluster bootstrap, 95 % intervals). SER = toned-syllable
+Single-system numbers with 95 % speaker-cluster bootstrap intervals, as printed by the `03_report` notebook. SER = toned-syllable
 error rate, TER = tone error rate on segmentally matched syllables, TER_agreed = TER on the consensus positions of
 the `agree` set.
 
@@ -40,9 +104,9 @@ Synthetic H→U omissions in the train50 labels (50 h, 12 epochs, seed 0), TER o
 
 Paired difference known − base at 30 %: −1.93 TER points [−2.13, −1.76] (seed 0).
 
-## Journal extension (ToNiC with estimated channels)
+## Controlled omissions at 30 %: ToNiC and the other channels
 
-The journal version defines ToNiC as forward correction on the tonal tier with a channel **fixed before training
+ToNiC is forward correction on the tonal tier with a channel **fixed before training
 from repeated transcriptions** (directional estimator, `--est_T cond`). All runs below are on train50 with 30 %
 mean H→U omission; paired differences are speaker-cluster bootstrap, 1000 resamples, 95 % intervals, computed by
 `evaluation/paired_journal.py` (output `results/paired_journal.json`). The high-tone ratio (H written / H in
@@ -77,7 +141,7 @@ https://huggingface.co/mikaelmousse/fongbe-asr-xlsr300m-tones (converted by `too
 notebook `04_export_hf`; `kaggle/05_check_hf.py` reloads it from the Hub and reproduces 40/40 test hypotheses).
 
 Journal figures: `python evaluation/journal_figures.py results <run roots...>`. Uncertainty of the channel
-estimators and the independence check on pairs of different speakers (Table 2 of the journal version):
+estimators and the independence check on pairs of different speakers (Table 2 of the article):
 `python evaluation/estimation_uncertainty.py data/splits/train_full.csv` (CPU, about 3 min; output
 `results/estimation_uncertainty.json`). All Kaggle notebooks, with their full
 logs, are public at https://www.kaggle.com/mousseangemikal/code. The eleven A100 runs were executed with
@@ -86,45 +150,45 @@ logs, are public at https://www.kaggle.com/mousseangemikal/code. The eleven A100
 
 ## Reproduce
 
-Everything runs on Kaggle (2 x T4, Internet on); a Kaggle account with a verified phone number is needed for GPUs.
+**On Kaggle** (2 × T4, Internet on; a Kaggle account with a verified phone number is needed for GPUs):
 
 1. **`kaggle/00_prepare_data.ipynb`**: downloads JML-fon-speech-v1 one archive at a time, checks every
    SHA-256, rebuilds the splits (checked against `data/splits_ids/SHA256SUMS_full_splits`) and packs the 51,863
    needed WAV files into shards with a random-access index.
-2. **`kaggle/01_pilot.ipynb`** (optional, about 12 min of GPU): measures speed and memory and prints the GPU-hour plan.
-3. **`kaggle/02_train.ipynb`**: set `RUNS`, then *Save & Run All*. Add the output of `00_prepare_data` as input and,
-   from the second session on, the output of the previous `02_train` version (finished runs are carried over,
-   interrupted ones resume from `last.pt`). If little weekly quota is left, lower `SESSION_HOURS` so that the
-   session stops cleanly before the quota runs out. The paper used four sessions:
+2. **`kaggle/01_pilot.ipynb`** (optional, about 12 min of GPU): measures speed and memory.
+3. **`kaggle/02_train.ipynb`**: put run identifiers in `RUNS`, then *Save & Run All*. Add the output of
+   `00_prepare_data` as input and, from the second session on, the output of the previous `02_train` version
+   (finished runs are carried over, interrupted ones resume from `last.pt`). Lower `SESSION_HOURS` if little weekly
+   quota is left. A run on train50 takes about 1.6 h, a run of mHuBERT-147 on train100 about 2.2 h.
+4. **`kaggle/03_report.ipynb`** (CPU): per-run table with intervals from the outputs of `02_train`.
 
-   | session | `RUNS` | GPU time |
-   | --- | --- | --- |
-   | 1 | `A_base_s0`, `A_tonic_s0` | 4.4 h |
-   | 2 | `B_inj20_base`, `B_inj20_tonic`, `B_inj10_base`, `B_inj10_tonic`, `B_inj30_base`, `B_inj30_tonic` | 10.0 h |
-   | 3 | `B_inj20_oracleT`, `B_inj30_oracleT`, `B_inj10_oracleT`, `A_fixedT_s0`, `A_base_s1`, `A_tonic_s1` | 10.8 h |
-   | 4 | `A_tonic_s1` (resumed), `B_inj30_base_s1`, `B_inj30_oracleT_s1` (`SESSION_HOURS = 4.2`) | 3.8 h |
+**On Colab** (one GPU, A100 recommended): open `colab/colab_train.ipynb`, set `RUNS` and `PILOT = False`, run all
+cells. The notebook rebuilds the same data, doubles the bucket size (`KAGGLE_GPUS = 2`) and copies the light outputs
+of each run to Google Drive. On an A100 a run on train50 takes about 0.5 h, a run of mHuBERT-147 on train100 about
+0.7 h and MMS-300M about 2 h. Any run identifier can be given to either notebook.
 
-   Journal extension, later sessions (see `PRIORITY` in `kaggle/run_plan.py`): `B_inj30_learnHU`,
-   `B_inj30_learnHU_nopen`, `B_inj30_misT15`, `B_inj30_misT45`, `B_inj30_ls`, `B_inj20_estT`, `B_inj30_estT`,
-   `B_inj30_estTsym`, `B_inj30_base_s2`, `B_inj30_oracleT_s2`, `C_xlsr_base`, `B_inj30_estT_s1`,
-   `B_inj30_learnHU_nopen_s1`.
+**Statistics, tables and figures of the article** (CPU), from the run folders (Kaggle outputs and
+`results/colab_runs/`):
 
-4. **`kaggle/03_report.ipynb`** (CPU, about 7 min): input = output of the latest `02_train` version. Prints the
-   per-run table with intervals, the paired differences of the paper (`evaluation/paired.py`) and the tone
-   confusions used for the high-tone marking analysis.
+```
+python evaluation/paired_journal.py <run roots...>      # all paired bootstrap differences -> results/paired_journal.json
+python evaluation/high_tone_ratio.py <run roots...>     # high-tone ratios -> results/high_tone_ratio.json
+python evaluation/estimation_uncertainty.py data/splits/train_full.csv   # Table 2 (channel estimates, about 3 min)
+python evaluation/journal_figures.py results <run roots...>              # Figures 1-4 -> results/figures/
+```
 
-The exact command line of each run is in `kaggle/run_plan.py` (`PLAN[run_id]`). Each run writes `config.json`,
-`log.csv` (per-epoch dev scores and learned noise rate), `results.json`, `hyp_*.csv` and `stats_*.pkl`.
-
-| paper item | runs / script |
+| article item | runs / script |
 | --- | --- |
-| Table 2 (real labels) | `A_*`; `03_report`, `evaluation/paired.py` |
-| Tables 3–4, Figures 1 and 3 (synthetic omissions) | `B_inj{10,20,30}_{base,tonic,oracleT}` |
-| Figure 2 (learned noise rate) | `eps` column of `log.csv` of the `_tonic` runs |
-| Figure 4 (high-tone marking) | `CONF` lines printed by `03_report` |
-| Figure 5 (second seed) | `log.csv` of `B_inj30_base_s1`, `B_inj30_oracleT_s1` |
-| known channel | `--oracle_T` in `training/finetune.py`, `T_fixed` in `models/finetune_model.py` |
-| channel prior | `results/tone_confusion_prior.json` (`preprocessing/tone_confusion_prior.py`) |
+| Table 2 (estimates of the omission rate) | no training run; `evaluation/estimation_uncertainty.py` |
+| Table 3 (experimental programme) | `kaggle/run_plan.py` |
+| Table 4 (real labels) | `A_*`, `C_xlsr_base`, `C_mms_base` |
+| Table 5 (controlled omissions) | `B_inj*` |
+| Table 6 (paired differences) | `results/paired_journal.json` |
+| Figure 1 (learned rate per epoch) | `log.csv` of `B_inj30_{tonic,learnHU,learnHU_nopen}`, `B_inj30_learnHU_nopen_s1` |
+| Figure 2 (dev tone error per epoch) | `log.csv` of `B_inj30_{base,oracleT,estT,learnHU_nopen}` and their `_s1` |
+| Figures 3–4 (paired differences, high-tone ratio) | `results/paired_journal.json`, `results/high_tone_ratio.json` |
+| estimated channel | `--est_T cond` in `training/finetune.py`, `training/noise_estimation.py` |
+| revised channel, GCE | `--revise_T`, `--gce_q` in `training/finetune.py`; `delta` in `models/finetune_model.py` |
 
 ## Repository layout
 
@@ -132,35 +196,35 @@ The exact command line of each run is in `kaggle/run_plan.py` (`PLAN[run_id]`). 
 preprocessing/   text.py            NFD normalisation, syllabification, tone extraction
                  build_norm.py      normalised transcripts + text/tone audit
                  make_splits.py     speaker- and text-disjoint splits (seed 13)
-                 select_subsets.py  train20 (20 h) / dev15 subsets, list of audio to fetch
-                 make_probe_sets.py layer-probe subsets from data/splits_ids/
-                 select_large.py    nested 50 h / 100 h training subsets for the GPU phase
-                 pack_shards.py     WAV shards with a random-access index (Kaggle)
+                 select_subsets.py  dev15 subset, list of audio to fetch
+                 select_large.py    nested 50 h / 100 h training subsets
+                 pack_shards.py     WAV shards with a random-access index
                  fetch_audio.py     download archive, check SHA-256, extract needed WAVs, delete archive
-                 features.py        frozen SSL layers + prosody (log-F0, voicing, energy) at 50 Hz; log-Mel
-                 audio_audit.py     format / level / silence / F0 audit
-                 tone_confusion_prior.py  empirical tone-confusion prior from multiply-transcribed texts
-models/          tonic.py           flat & factorised CTC heads, prosody branch, noise matrices, encoders
-                 finetune_model.py  end-to-end encoder + CTC head + ToNiC noise model (GPU phase)
-training/        train.py           training on frozen features (CPU phase)
-                 finetune.py        end-to-end fine-tuning (GPU phase, Kaggle)
-evaluation/      metrics.py         CER, WER, SER, TER (tone error on segmental hits), S/D/I, speaker bootstrap
-                 agree_eval.py      tone scores on inter-annotator-agreement positions
-                 report.py          tables, CIs, paired differences -> results/summary.json
-                 measure_cost.py    single-core RTF, peak memory, size
-                 audit_figures.py   audit figures
-experiments/     layer_probe.py, and one folder per run (config.json, log.csv, results.json)
-scripts/         prepare_data.sh, extract_features.sh, run_experiments.sh, report.sh (CPU phase)
-kaggle/          00_prepare_data, 01_pilot, 02_train, 03_report notebooks + run_plan.py
-data/splits_ids/ id + speaker_id of every split used in the paper, and SHA-256 of the full split files
-results/         summary.json, tone_confusion_prior.json, layer_probe.json, cost_E1_flat.json, audit/
+                 tone_confusion_prior.py  natural tone-confusion channel from multiply-transcribed texts
+models/          finetune_model.py  encoder + CTC head + tone-noise channel (fixed, estimated, revised or learned)
+                 tonic.py           CTC heads, tone inventory, noise matrices
+training/        finetune.py        end-to-end fine-tuning, noise injection, channels, label smoothing, GCE
+                 noise_estimation.py  directional and symmetric channel estimators from repeated transcriptions
+evaluation/      metrics.py         CER, WER, SER, TER (tone error on segmental hits), speaker bootstrap
+                 paired_journal.py  paired speaker-cluster bootstrap of the article
+                 high_tone_ratio.py high-tone marking ratio
+                 estimation_uncertainty.py  bootstrap over texts of the channel estimates, independence check
+                 journal_figures.py figures of the article
+                 agree_eval.py, paired.py, report.py, measure_cost.py, audit_figures.py
+kaggle/          00_prepare_data, 01_pilot, 02_train, 03_report notebooks, run_plan.py, 05_check_hf.py
+colab/           colab_train.ipynb  the same runs on one Colab GPU
+tools/           export_hf.py       conversion of a checkpoint to the Transformers format
+data/splits_ids/ id + speaker_id of every split, and SHA-256 of the full split files
+results/         paired_journal.json, high_tone_ratio.json, estimation_uncertainty.json, tone_confusion_prior.json,
+                 figures/, colab_runs/ (11 A100 runs), audit/, and files of the earlier exploratory phase
 docs/            method_fr.md (method notes, French), references.md
+experiments/, scripts/, training/train.py, preprocessing/features.py: earlier exploratory phase (not used)
 ```
 
-## GPU phase (Kaggle)
+## Training code
 
-`training/finetune.py` fine-tunes the whole encoder (mHuBERT-147, MMS-300M or any wav2vec2/HuBERT model) with flat or
-factorised CTC and ToNiC, with fp16, two-GPU DDP, checkpoints and exact resume. It can also inject controlled,
+`training/finetune.py` fine-tunes the whole encoder (mHuBERT-147, XLS-R, MMS-300M or any wav2vec2/HuBERT model) with a
+CTC head and a tone-noise channel, with fp16, multi-GPU DDP, checkpoints and exact resume. It can also inject controlled,
 speaker-dependent tone-annotation noise into the training labels. Notebooks and the run plan are in `kaggle/`
 (see `kaggle/README.md`).
 
