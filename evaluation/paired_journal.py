@@ -35,6 +35,18 @@ PAIRS = [
     # real labels and encoders
     ('A_tonic_s0', 'A_base_s0'), ('A_fixedT_s0', 'A_base_s0'), ('A_tonic_s1', 'A_base_s1'),
     ('C_xlsr_base', 'A_base_s0'),
+    # Colab A100 runs: third seed on real labels, fixed channel seed 1, MMS encoder
+    ('A_tonic_s2', 'A_base_s2'), ('A_base_s2', 'A_base_s0'), ('A_fixedT_s1', 'A_base_s1'),
+    ('C_mms_base', 'A_base_s0'), ('C_mms_base', 'C_xlsr_base'),
+    # 20 % injection, seed 1
+    ('B_inj20_oracleT_s1', 'B_inj20_base_s1'), ('B_inj20_estT_s1', 'B_inj20_base_s1'),
+    ('B_inj20_estT_s1', 'B_inj20_oracleT_s1'), ('B_inj20_base_s1', 'B_inj20_base'),
+    # revised estimated channel (T-Revision style) and generalised cross-entropy, seeds 0 and 1
+    (f'{B30}_estTrev', f'{B30}_base'), (f'{B30}_estTrev', f'{B30}_estT'), (f'{B30}_estTrev', f'{B30}_oracleT'),
+    (f'{B30}_estTrev_s1', f'{B30}_base_s1'), (f'{B30}_estTrev_s1', f'{B30}_estT_s1'),
+    (f'{B30}_estTrev_s1', f'{B30}_oracleT_s1'),
+    (f'{B30}_gce', f'{B30}_base'), (f'{B30}_gce', f'{B30}_estT'),
+    (f'{B30}_gce_s1', f'{B30}_base_s1'), (f'{B30}_gce_s1', f'{B30}_estT_s1'),
 ]
 METRICS = ('SER', 'TER', 'CER', 'WER')
 

@@ -31,7 +31,9 @@ ROWS = [('Oracle channel', 'B_inj30_oracleT', 'fixed'),
         ('Learned, full', 'B_inj30_tonic', 'learned'),
         ('Learned, restricted, penalised', 'B_inj30_learnHU', 'learned'),
         ('Learned, restricted, no penalty', 'B_inj30_learnHU_nopen', 'learned'),
-        ('Label smoothing', 'B_inj30_ls', 'agnostic')]
+        (r'Estimated, then revised$^\dagger$', 'B_inj30_estTrev', 'learned'),
+        ('Label smoothing', 'B_inj30_ls', 'agnostic'),
+        (r'Generalised cross-entropy$^\dagger$', 'B_inj30_gce', 'agnostic')]
 COL = {'fixed': BLUE, 'learned': ORANGE, 'agnostic': GREY}
 MK = {'fixed': 'o', 'learned': 's', 'agnostic': 'D'}
 
@@ -40,7 +42,7 @@ def style(ax):
     ax.grid(axis='x', color='#e3e3e3', lw=0.5); ax.set_axisbelow(True)
 
 # ---------- Figure: paired differences ----------
-fig, ax = plt.subplots(figsize=(5.2, 3.0))
+fig, ax = plt.subplots(figsize=(5.2, 3.5))
 y = list(range(len(ROWS)))[::-1]
 s1 = P['B_inj30_base_s1 - B_inj30_base']['test_unseen']['TER'][0]
 s2 = P['B_inj30_base_s2 - B_inj30_base']['test_unseen']['TER'][0]
@@ -64,7 +66,7 @@ fig.tight_layout(); fig.savefig(f'{OUT}/fig_paired.pdf', bbox_inches='tight'); f
 
 # ---------- Figure: high-tone ratio ----------
 HROWS = [('Uncorrected', 'B_inj30_base', 'agnostic')] + ROWS
-fig, ax = plt.subplots(figsize=(5.2, 3.1))
+fig, ax = plt.subplots(figsize=(5.2, 3.6))
 y = list(range(len(HROWS)))[::-1]
 ax.axvline(1.0, color=MUTED, lw=0.7)
 ax.axvline(H['A_base_s0']['test_unseen'], color=MUTED, lw=0.7, ls=(0, (3, 2)))
