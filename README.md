@@ -4,7 +4,7 @@ Code, run plan, notebooks, logs and results behind the article
 
 > **ToNiC: Tone-Noise Correction With Annotation Channels Estimated From Repeated Transcriptions for Fongbe Speech
 > Recognition.** Mikaël A. Mousse, Institut Universitaire de Technologie, Université de Parakou, Benin.
-> Manuscript submitted to ACM TALLIP (not yet published; no preprint).
+> Preprint: [arXiv:2612.46020](https://arxiv.org/abs/2612.46020) (2026). Manuscript under review at ACM TALLIP.
 
 Fongbe transcriptions often omit written high tones. The article fine-tunes self-supervised encoders (mHuBERT-147,
 XLS-R 300M, MMS-300M) with a CTC head on JML-fon-speech-v1 (speaker-disjoint splits) and studies forward loss
@@ -241,4 +241,19 @@ speaker-dependent tone-annotation noise into the training labels. Notebooks and 
 
 ## Citation
 
-See `CITATION.cff`. Please also cite the JML corpus: Laleye et al. (2026), *JML: A Large-Scale Fongbe Speech Corpus for ASR and Tonal Modeling*, arXiv:2612.00019.
+If you use this code, the run logs or the model, please cite the article:
+
+```bibtex
+@misc{mousse2026tonic,
+  title         = {{ToNiC}: Tone-Noise Correction With Annotation Channels Estimated From Repeated Transcriptions for Fongbe Speech Recognition},
+  author        = {Mousse, Mika{\"e}l A.},
+  year          = {2026},
+  eprint        = {2612.46020},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.CL},
+  doi           = {10.48550/arXiv.2612.46020},
+  url           = {https://arxiv.org/abs/2612.46020}
+}
+```
+
+See also `CITATION.cff`. Please also cite the JML corpus: Laleye et al. (2026), *JML: A Large-Scale Fongbe Speech Corpus for ASR and Tonal Modeling*, arXiv:2612.00019.
